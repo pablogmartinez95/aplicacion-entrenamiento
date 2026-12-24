@@ -1,0 +1,74 @@
+import { inject, Injectable } from '@angular/core';
+import { Ejercicio, limpiarNombre } from '../core/ejercicio';
+import { BaseDatos, Sentencia } from './base-datos';
+import { CATALOGO, VERSION_CATALOGO } from './catalogo';
+
+const CLAVE_VERSION = 'version_catalogo';
+
+export type DatosEjercicio = Pick<Ejercicio, 'nombre' | 'tipo' | 'grupo'> & { id?: string };
+
+export abstract class EjerciciosRepository {
+  /** Catálogo y propios, sin los eliminados. */
+  abstract listar(): Promise<Ejercicio[]>;
+  /** Crea un ejercicio propio, o actualiza el que tenga ese `id`. */
+  abstract guardar(datos: DatosEjercicio): Promise<void>;
+  /** Elimina un ejercicio propio de las listas, sin borrarlo del historial. */
+  abstract archivar(id: string): Promise<void>;
+  abstract sincronizarCatalogo(): Promise<void>;
+}
+
+@Injectable()
+export class SqliteEjerciciosRepository extends EjerciciosRepository {
+  private readonly baseDatos = inject(BaseDatos);
+
+  override async listar(): Promise<Ejercicio[]> {
+    const filas = await this.baseDatos.consultar<Omit<Ejercicio, 'propio'> & { propio: number }>(
+      'SELECT id, nombre, tipo, grupo, propio FROM ejercicio WHERE archivado = 0',
+    );
+    return filas.map((fila) => ({ ...fila, propio: fila.propio === 1 }));
+  }
+
+  override guardar({ id, nombre, tipo, grupo }: DatosEjercicio): Promise<void> {
+    return this.baseDatos.ejecutar(
+      `INSERT INTO ejercicio (id, nombre, tipo, grupo, propio) VALUES (?, ?, ?, ?, 1)
+       ON CONFLICT(id) DO UPDATE SET nombre = excluded.nombre, tipo = excluded.tipo, grupo = excluded.grupo
+       WHERE propio = 1`,
+      [id ?? crypto.randomUUID(), limpiarNombre(nombre), tipo, grupo],
+    );
+  }
+
+  override archivar(id: string): Promise<void> {
+    return this.baseDatos.ejecutar(
+      'UPDATE ejercicio SET archivado = 1 WHERE id = ? AND propio = 1',
+      [id],
+    );
+  }
+
+  override async sincronizarCatalogo(): Promise<void> {
+    const [guardada] = await this.baseDatos.consultar<{ valor: string }>(
+      'SELECT valor FROM ajuste WHERE clave = ?',
+      [CLAVE_VERSION],
+    );
+    if (guardada?.valor === String(VERSION_CATALOGO)) {
+      return;
+    }
+
+    // Se archiva todo el catálogo y cada ejercicio vigente se reactiva: así salen los retirados.
+    const ejercicios: Sentencia[] = CATALOGO.map(({ id, nombre, tipo, grupo }) => ({
+      sql: `INSERT INTO ejercicio (id, nombre, tipo, grupo) VALUES (?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+              nombre = excluded.nombre, tipo = excluded.tipo, grupo = excluded.grupo, archivado = 0`,
+      valores: [id, nombre, tipo, grupo],
+    }));
+
+    await this.baseDatos.ejecutarLote([
+      { sql: 'UPDATE ejercicio SET archivado = 1 WHERE propio = 0' },
+      ...ejercicios,
+      {
+        sql: `INSERT INTO ajuste (clave, valor) VALUES (?, ?)
+              ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor`,
+        valores: [CLAVE_VERSION, String(VERSION_CATALOGO)],
+      },
+    ]);
+  }
+}

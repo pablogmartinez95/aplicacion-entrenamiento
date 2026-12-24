@@ -169,6 +169,7 @@ Para usar OpenAI dentro de la app, el usuario debe crear su propia API key. Se p
 
 - **Ionic** para los componentes móviles y la navegación; **Tailwind** para distribución, espaciado, textos y componentes propios. El interior de los componentes de Ionic se personaliza con sus variables CSS.
 - No se cargan `normalize.css` ni `typography.css` de Ionic, para que no anulen las clases de Tailwind.
+- El reinicio de Tailwind no se aplica a los componentes de Ionic (clases `md` e `ios`), para que conserven sus márgenes y bordes (`src/styles.css`).
 - En Android hace falta un WebView con Chrome 111 o superior.
 
 Se eligió por sobre Angular Native (en alpha), NativeScript (comunidad y plugins más limitados) y React Native (usa React en lugar de Angular). La contrapartida aceptada es que la interfaz corre en un WebView.

@@ -1,6 +1,9 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IonButton, IonButtons, IonIcon, IonRouterLink } from '@ionic/angular';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonButtons } from '@ionic/angular/ion-buttons';
+import { IonIcon } from '@ionic/angular/ion-icon';
+import { IonRouterLink } from '@ionic/angular/ion-router-link';
 import { addIcons } from 'ionicons';
 import { settingsOutline } from 'ionicons/icons';
 import { TEXTOS } from '../../textos';
