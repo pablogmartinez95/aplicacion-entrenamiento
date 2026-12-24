@@ -1,4 +1,9 @@
 import { Routes } from '@angular/router';
+import type { EditorPlan } from './features/plan/editor-plan';
+
+const editorPlan = () => import('./features/plan/editor-plan').then((m) => m.EditorPlan);
+/** Con cambios sin guardar, el editor pregunta antes de salir. */
+const salirDelEditor = [(editor: EditorPlan) => editor.puedeSalir()];
 
 export const routes: Routes = [
   {
@@ -21,6 +26,12 @@ export const routes: Routes = [
   {
     path: 'ajustes',
     loadComponent: () => import('./features/ajustes/ajustes').then((m) => m.Ajustes),
+  },
+  { path: 'plan/nuevo', loadComponent: editorPlan, canDeactivate: salirDelEditor },
+  { path: 'plan/:id/editar', loadComponent: editorPlan, canDeactivate: salirDelEditor },
+  {
+    path: 'plan/:id',
+    loadComponent: () => import('./features/plan/detalle-plan').then((m) => m.DetallePlan),
   },
   { path: '**', redirectTo: '/tabs/hoy' },
 ];

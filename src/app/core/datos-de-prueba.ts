@@ -1,4 +1,29 @@
+import { EjercicioPlanificado, Rutina } from './plan';
 import { EjercicioRealizado, Serie, Sesion } from './serie';
+
+export function planificado(datos: Partial<EjercicioPlanificado> = {}): EjercicioPlanificado {
+  return {
+    ejercicioId: 'press-banca-barra',
+    series: 3,
+    repeticiones: [8, 12],
+    duracionSeg: null,
+    porLado: false,
+    esfuerzo: null,
+    descansoSeg: null,
+    progresion: null,
+    ...datos,
+  };
+}
+
+export function rutina(datos: Partial<Rutina> = {}): Rutina {
+  return {
+    clave: 'a',
+    nombre: 'Torso',
+    dia: 'lunes',
+    ejercicios: [planificado()],
+    ...datos,
+  };
+}
 
 export function serie(datos: Partial<Serie> = {}): Serie {
   return {
