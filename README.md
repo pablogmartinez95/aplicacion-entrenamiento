@@ -2,7 +2,7 @@
 
 > Aplicación móvil para registrar entrenamientos y alimentación, con la IA que cada usuario elija.
 
-**Estado:** en diseño. Todavía no hay código.
+**Estado:** en desarrollo (fase 1).
 **Nombre:** provisional, pendiente de comprobar su disponibilidad.
 **Repositorio:** privado.
 
@@ -68,10 +68,10 @@ El alta comprueba la edad y no continúa si es menor de 18 años. El perfil se p
   - tipo de serie (calentamiento, normal, dropset, superserie);
   - descanso, con temporizador;
   - tiempo y distancia, para cardio y ejercicios isométricos.
-- **Carga según el ejercicio:** en barra se anotan los discos por lado y la app suma la barra; en mancuernas, el peso de cada una; en máquinas, el número del equipo.
+- **Carga en kg totales:** cada ejercicio indica su tipo (barra, mancuernas, polea, máquina o peso corporal) y se anota el total, con una aclaración opcional.
 - **Equipo opcional:** se puede indicar qué máquina se usó; las comparaciones y los récords son por equipo.
 - **Sustituciones:** cambiar u omitir un ejercicio en una sesión no modifica el plan.
-- **Ciclo de progresión:** la app muestra la semana (incluida la de descarga) y sugiere subir la carga cuando se cumple el objetivo. El usuario decide si sube y cuánto.
+- **Ciclo de progresión:** la app muestra la semana (incluida la de descarga). Según la progresión elegida (repeticiones con o sin RIR, aumento semanal o ninguna), sugiere subir la carga. El usuario decide si sube y cuánto.
 - **Comparación** contra la última vez en esa misma rutina y contra el récord personal (mejor peso, volumen y 1RM estimado).
 - **Detalle por ejercicio**, con su historial a lo largo del tiempo, en total y por rutina.
 - **Catálogo de ejercicios** incluido (grupo muscular y equipamiento), con calistenia, más ejercicios propios. Sin imágenes.
@@ -320,7 +320,7 @@ El diseño detallado de la primera fase está en [docs/fase-1.md](docs/fase-1.md
 ### Contenido
 
 - **Base de alimentos:** elegir la fuente y revisar su licencia. USDA FoodData Central está en inglés (habría que traducir un subconjunto); Open Food Facts depende de aportes de la comunidad y tiene su propia licencia.
-- **Catálogo de ejercicios:** elegir una fuente con licencia compatible o crear uno propio.
+- **Catálogo de ejercicios:** selección propia a partir de [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Unlicense), sin imágenes.
 
 ### Marca
 
