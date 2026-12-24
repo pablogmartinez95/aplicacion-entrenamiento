@@ -1,8 +1,13 @@
 <ion-app>
-  <ion-header>
-    <ion-toolbar><ion-title>OpenFit</ion-title></ion-toolbar>
-  </ion-header>
-  <ion-content>
-    <ion-button>Funciona</ion-button>
-  </ion-content>
+  @if (arranque.estado() === 'error') {
+    <ion-content>
+      <div class="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+        <h1 class="text-xl font-bold">{{ textos.app.errorTitulo }}</h1>
+        <p>{{ textos.app.errorDetalle }}</p>
+        <ion-button (click)="reintentar()">{{ textos.app.reintentar }}</ion-button>
+      </div>
+    </ion-content>
+  } @else {
+    <ion-router-outlet />
+  }
 </ion-app>
