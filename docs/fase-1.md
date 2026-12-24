@@ -97,6 +97,18 @@ No todos entrenan igual, así que la app solo sugiere subir la carga según la p
 - Nunca se sugiere en descarga, en ejercicios sin carga ni sin una referencia anterior.
 - El usuario puede aceptar, cambiar la cantidad o ignorar la sugerencia.
 
+### Plan manual
+
+- Se puede guardar un plan a medio armar con solo el nombre. Para activarlo necesita al menos una rutina y que ninguna esté vacía, y después ya no puede quedar incompleto.
+- Se guarda todo junto con un botón; al salir con cambios, la app pregunta si se descartan.
+- Versiones: si el plan se activó alguna vez, guardar un cambio de contenido crea una versión nueva. Antes, reemplaza la actual. Cambiar solo el nombre nunca crea versión.
+- Hay un solo plan activo. El ciclo empieza en la semana de activación; editar el plan no lo reinicia, volver a activarlo sí.
+- Eliminar un plan lo archiva y, si era el activo, lo desactiva.
+- Cada rutina tiene un día obligatorio, y puede haber varias el mismo día.
+- Cada rutina tiene una `clave` que no cambia al editar, para comparar sus sesiones entre versiones.
+- Un ejercicio propio eliminado sigue visible en los planes que lo usan, pero no se puede elegir de nuevo.
+- Las superseries no se definen en el plan; se marcan al registrar las series.
+
 ## 4. Base de datos
 
 SQLite, con fechas en formato ISO, identificadores UUID y migraciones numeradas.
@@ -108,7 +120,7 @@ SQLite, con fechas en formato ISO, identificadores UUID y migraciones numeradas.
 | `equipo` | Etiquetas de máquinas o barras |
 | `plan` | Plan y cuál está activo |
 | `plan_version` | Cada versión de un plan, con su ciclo, descarga y progresión |
-| `rutina` | Nombre y día |
+| `rutina` | Clave estable, nombre, día y orden |
 | `ejercicio_planificado` | Series y rangos de repeticiones, RIR, descanso, tiempo y progresión, si cambia la del plan |
 | `sesion` | Fecha, rutina, duración, rendimiento y nota |
 | `sesion_ejercicio` | Copia de lo planificado, equipo usado y, si corresponde, qué ejercicio sustituye |

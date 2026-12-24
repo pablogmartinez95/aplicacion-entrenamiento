@@ -10,6 +10,8 @@ export type DatosEjercicio = Pick<Ejercicio, 'nombre' | 'tipo' | 'grupo'> & { id
 export abstract class EjerciciosRepository {
   /** Catálogo y propios, sin los eliminados. */
   abstract listar(): Promise<Ejercicio[]>;
+  /** Incluye los eliminados, que un plan puede seguir usando. */
+  abstract listarTodos(): Promise<Ejercicio[]>;
   /** Crea un ejercicio propio, o actualiza el que tenga ese `id`. */
   abstract guardar(datos: DatosEjercicio): Promise<void>;
   /** Elimina un ejercicio propio de las listas, sin borrarlo del historial. */
@@ -21,9 +23,17 @@ export abstract class EjerciciosRepository {
 export class SqliteEjerciciosRepository extends EjerciciosRepository {
   private readonly baseDatos = inject(BaseDatos);
 
-  override async listar(): Promise<Ejercicio[]> {
+  override listar(): Promise<Ejercicio[]> {
+    return this.leer('WHERE archivado = 0');
+  }
+
+  override listarTodos(): Promise<Ejercicio[]> {
+    return this.leer('');
+  }
+
+  private async leer(filtro: string): Promise<Ejercicio[]> {
     const filas = await this.baseDatos.consultar<Omit<Ejercicio, 'propio'> & { propio: number }>(
-      'SELECT id, nombre, tipo, grupo, propio FROM ejercicio WHERE archivado = 0',
+      `SELECT id, nombre, tipo, grupo, propio FROM ejercicio ${filtro}`,
     );
     return filas.map((fila) => ({ ...fila, propio: fila.propio === 1 }));
   }

@@ -4,24 +4,27 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter, RouteReuseStrategy } from '@angular/router';
+import { provideRouter, RouteReuseStrategy, withRouterConfig } from '@angular/router';
 import { IonicRouteStrategy } from '@ionic/angular/ionic-route-strategy';
 import { provideIonicAngular } from '@ionic/angular/provide';
 import { routes } from './app.routes';
 import { Arranque } from './arranque';
 import { BaseDatos } from './data/base-datos';
 import { EjerciciosRepository, SqliteEjerciciosRepository } from './data/ejercicios.repository';
+import { PlanesRepository, SqlitePlanesRepository } from './data/planes.repository';
 import { SqliteBaseDatos } from './data/sqlite-base-datos';
 import { TEXTOS } from './textos';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes),
+    // `computed` devuelve bien el historial si se cancela una salida con "atrás".
+    provideRouter(routes, withRouterConfig({ canceledNavigationResolution: 'computed' })),
     provideIonicAngular({ backButtonText: TEXTOS.app.atras }),
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     { provide: BaseDatos, useClass: SqliteBaseDatos },
     { provide: EjerciciosRepository, useClass: SqliteEjerciciosRepository },
+    { provide: PlanesRepository, useClass: SqlitePlanesRepository },
     provideAppInitializer(() => inject(Arranque).iniciar()),
   ],
 };
