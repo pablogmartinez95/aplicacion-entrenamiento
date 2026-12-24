@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { CapacitorSQLite, SQLiteConnection, SQLiteDBConnection } from '@capacitor-community/sqlite';
-import { BaseDatos, ValorSql } from './base-datos';
+import { BaseDatos, Sentencia, ValorSql } from './base-datos';
 import { MIGRACIONES } from './migraciones';
 
 const NOMBRE = 'openfit';
@@ -30,6 +30,15 @@ export class SqliteBaseDatos extends BaseDatos {
   override async ejecutar(sql: string, valores: ValorSql[] = []): Promise<void> {
     const conexion = await this.obtenerConexion();
     await conexion.run(sql, valores);
+    await this.persistirEnWeb();
+  }
+
+  override async ejecutarLote(sentencias: Sentencia[]): Promise<void> {
+    const conexion = await this.obtenerConexion();
+    await conexion.executeSet(
+      sentencias.map(({ sql, valores = [] }) => ({ statement: sql, values: valores })),
+      true,
+    );
     await this.persistirEnWeb();
   }
 

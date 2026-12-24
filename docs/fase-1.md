@@ -53,6 +53,14 @@ Cada serie admite además:
 
 Se puede indicar el **equipo** usado, con una etiqueta opcional como "Polea 2".
 
+### Catálogo
+
+Ejercicios elegidos de [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Unlicense), con nombres en español y un grupo muscular principal. Sin sus imágenes, cuyo origen no está claro.
+
+- Vive en `data/catalogo.ts` con un número de versión; al subirlo, las instalaciones se actualizan sin tocar los ejercicios propios.
+- Sus ids son fijos y legibles (`press-banca-barra`), porque el formato de importación los usa. Los ejercicios propios usan UUID.
+- Eliminar un ejercicio propio solo lo archiva, para conservar planes e historial.
+
 ## 3. Reglas de negocio
 
 Viven en la capa `core`.
@@ -160,7 +168,7 @@ Un archivo JSON versionado con todos los datos, **sin API keys**. Importarlo ree
 
 1. Proyecto base (lo crea el usuario); después, navegación y SQLite con migraciones.
 2. Reglas de `core` con sus pruebas.
-3. Perfil, catálogo y plan manual.
+3. En tres partes: **3a** catálogo de ejercicios, **3b** plan manual y **3c** perfil.
 4. Sesión, temporizador, comparación y récords. **Desde aquí ya se puede usar para entrenar.**
 5. Registro diario y progreso.
 6. Importar plan por copiar/pegar.
@@ -184,5 +192,4 @@ Al crear el repositorio git hay que excluir la carpeta `privado/` en `.gitignore
 
 ## 9. Pendientes
 
-- Armar el catálogo (paso 3): unos 150 ejercicios elegidos de [free-exercise-db](https://github.com/yuhonas/free-exercise-db), con datos de dominio público (Unlicense), nombres en español y tipo revisados. Sin sus imágenes, cuyo origen no está claro.
 - Más adelante: tener en cuenta la escala de pesos de cada gimnasio (discos de 1,25, 2,5, 5 kg, etc.) al sugerir cargas.

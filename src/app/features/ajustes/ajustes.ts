@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
-import { IonBackButton, IonButtons } from '@ionic/angular';
+import { IonBackButton } from '@ionic/angular/ion-back-button';
+import { IonButtons } from '@ionic/angular/ion-buttons';
 import { TEXTOS } from '../../textos';
 import { PantallaVacia } from '../compartido/pantalla-vacia';
 
