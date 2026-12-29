@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
 import { IonBadge } from '@ionic/angular/ion-badge';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
@@ -9,15 +10,18 @@ import { IonIcon } from '@ionic/angular/ion-icon';
 import { IonRouterLink } from '@ionic/angular/ion-router-link';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
+import { NavController } from '@ionic/angular/nav-controller';
 import { addIcons } from 'ionicons';
 import { settingsOutline } from 'ionicons/icons';
-import { esDescarga, semanaDelCiclo } from '../../core/ciclo';
 import { Ejercicio } from '../../core/ejercicio';
 import { diaDeLaSemana, fechaLocal } from '../../core/fecha';
-import { rutinaEnDescarga, rutinasDelDia } from '../../core/plan';
+import { planEnFecha, Rutina } from '../../core/plan';
+import { prepararSesion, SesionGuardada } from '../../core/sesion';
 import { EjerciciosRepository } from '../../data/ejercicios.repository';
 import { Plan, PlanesRepository } from '../../data/planes.repository';
+import { SesionesRepository } from '../../data/sesiones.repository';
 import { TEXTOS } from '../../textos';
+import { PedirPeso } from '../compartido/pedir-peso';
 import { VistaRutina } from '../plan/vista-rutina';
 
 @Component({
@@ -32,6 +36,8 @@ import { VistaRutina } from '../plan/vista-rutina';
     IonRouterLink,
     IonTitle,
     IonToolbar,
+    NgTemplateOutlet,
+    PedirPeso,
     RouterLink,
     VistaRutina,
   ],
@@ -53,6 +59,19 @@ import { VistaRutina } from '../plan/vista-rutina';
     </ion-header>
 
     <ion-content>
+      @if (enCurso(); as sesion) {
+        <div class="flex items-center justify-between gap-2 px-4 pt-3">
+          <div>
+            <p class="text-sm opacity-70">{{ textos.enCurso }}</p>
+            <p class="font-bold">{{ sesion.rutinaNombre }}</p>
+          </div>
+          <ion-button (click)="abrir(sesion.id)">{{ textos.continuar }}</ion-button>
+        </div>
+      }
+      @if (error(); as mensaje) {
+        <p class="px-4 pt-3 text-sm text-(--ion-color-danger)" role="alert">{{ mensaje }}</p>
+      }
+
       @if (errorCarga()) {
         <div class="flex flex-col items-center gap-3 p-6 text-center">
           <p>{{ textos.errorCarga }}</p>
@@ -67,31 +86,79 @@ import { VistaRutina } from '../plan/vista-rutina';
         <div class="flex flex-wrap items-center gap-2 px-4 pt-3">
           <span class="font-bold">{{ plan()!.nombre }}</span>
           @if (hoy.semana !== null) {
-            <span class="opacity-70">{{ textos.semana(hoy.semana, hoy.total) }}</span>
+            <span class="opacity-70">{{ textos.semana(hoy.semana, hoy.totalSemanas) }}</span>
           }
           @if (hoy.descarga) {
             <ion-badge color="warning">{{ textos.descarga }}</ion-badge>
           }
         </div>
-        @for (rutina of hoy.rutinas; track rutina.clave) {
-          <app-vista-rutina [rutina]="rutina" [ejercicios]="ejercicios()" />
+        @for (rutina of hoy.delDia; track rutina.clave) {
+          <ng-container *ngTemplateOutlet="bloque; context: { $implicit: rutina }" />
         } @empty {
           <p class="p-6 text-center opacity-70">{{ textos.sinRutina }}</p>
         }
+
+        <div class="p-4">
+          <ion-button expand="block" fill="clear" (click)="verOtras.set(!verOtras())">
+            {{ verOtras() ? textos.ocultarOtras : textos.otraRutina }}
+          </ion-button>
+        </div>
+        @if (verOtras()) {
+          @for (rutina of hoy.otras; track rutina.clave) {
+            <ng-container *ngTemplateOutlet="bloque; context: { $implicit: rutina }" />
+          } @empty {
+            <p class="px-4 text-center opacity-70">{{ textos.sinOtras }}</p>
+          }
+        }
       }
+
+      <ng-template #bloque let-rutina>
+        <app-vista-rutina [rutina]="rutina" [ejercicios]="ejercicios()" />
+        <div class="flex items-center gap-2 px-4 pb-2">
+          @if (hechas().has(rutina.clave)) {
+            <ion-badge color="success">{{ textos.hecha }}</ion-badge>
+          }
+          <ion-button
+            class="grow"
+            [disabled]="!!enCurso() || ocupado() || rutina.ejercicios.length === 0"
+            (click)="empezar(rutina)"
+          >
+            {{ textos.empezar }}
+          </ion-button>
+        </div>
+      </ng-template>
+
+      <app-pedir-peso
+        [abierto]="porEmpezar() !== null"
+        [sugerido]="pesoSugerido()"
+        [textoAceptar]="textos.empezar"
+        (respondido)="iniciar($event)"
+        (cancelado)="porEmpezar.set(null)"
+      />
     </ion-content>
   `,
 })
 export class Hoy {
   private readonly planes = inject(PlanesRepository);
   private readonly ejerciciosRepository = inject(EjerciciosRepository);
+  private readonly sesiones = inject(SesionesRepository);
+  private readonly navegacion = inject(NavController);
   protected readonly textos = TEXTOS.hoy;
   protected readonly tituloAjustes = TEXTOS.ajustes.titulo;
 
   /** El plan activo: `undefined` mientras carga; `null` si no hay. */
   protected readonly plan = signal<Plan | null | undefined>(undefined);
   protected readonly ejercicios = signal<ReadonlyMap<string, Ejercicio>>(new Map());
+  protected readonly enCurso = signal<SesionGuardada | null>(null);
+  /** Claves de las rutinas ya hechas hoy. */
+  protected readonly hechas = signal<ReadonlySet<string>>(new Set());
   protected readonly errorCarga = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly ocupado = signal(false);
+  protected readonly verOtras = signal(false);
+  /** La rutina que espera la respuesta sobre el peso corporal. */
+  protected readonly porEmpezar = signal<Rutina | null>(null);
+  protected readonly pesoSugerido = signal<number | null>(null);
   private readonly fecha = signal(fechaLocal());
 
   protected readonly dia = computed(() => {
@@ -99,15 +166,12 @@ export class Hoy {
     if (!plan) {
       return null;
     }
-    const { ciclo } = plan.contenido;
-    const semana = ciclo && semanaDelCiclo(plan.fechaActivacion!, this.fecha(), ciclo.semanas);
-    const descarga = ciclo && semana !== null && esDescarga(semana, ciclo) ? ciclo.descarga : null;
-    const rutinas = rutinasDelDia(plan.contenido, diaDeLaSemana(this.fecha()));
+    const enFecha = planEnFecha(plan.contenido, plan.fechaActivacion!, this.fecha());
+    const dia = diaDeLaSemana(this.fecha());
     return {
-      semana,
-      total: ciclo?.semanas ?? 0,
-      descarga: descarga !== null,
-      rutinas: descarga ? rutinas.map((r) => rutinaEnDescarga(r, descarga)) : rutinas,
+      ...enFecha,
+      delDia: enFecha.rutinas.filter((r) => r.dia === dia),
+      otras: enFecha.rutinas.filter((r) => r.dia !== dia),
     };
   });
 
@@ -115,6 +179,7 @@ export class Hoy {
     addIcons({ settingsOutline });
     effect(() => {
       this.planes.cambios();
+      this.sesiones.cambios();
       untracked(() => void this.cargar());
     });
   }
@@ -131,18 +196,84 @@ export class Hoy {
   }
 
   protected async cargar(): Promise<void> {
-    this.fecha.set(fechaLocal());
+    const fecha = fechaLocal();
+    this.fecha.set(fecha);
     try {
-      const [plan, todos] = await Promise.all([
+      const [plan, todos, enCurso, hechas] = await Promise.all([
         this.planes.obtenerActivo(),
         this.ejerciciosRepository.listarTodos(),
+        this.sesiones.enCurso(),
+        this.sesiones.rutinasHechas(fecha),
       ]);
       this.ejercicios.set(new Map(todos.map((e) => [e.id, e])));
+      this.enCurso.set(enCurso);
+      this.hechas.set(new Set(hechas));
       this.plan.set(plan);
       this.errorCarga.set(false);
     } catch (error) {
       console.error('No se pudo cargar la rutina', error);
       this.errorCarga.set(true);
+    }
+  }
+
+  protected abrir(sesionId: string): void {
+    void this.navegacion.navigateForward(['/sesion', sesionId]);
+  }
+
+  protected async empezar(rutina: Rutina): Promise<void> {
+    this.error.set(null);
+    // Si cambió el día con la pantalla abierta, primero se muestra lo de hoy.
+    if (fechaLocal() !== this.fecha()) {
+      await this.cargar();
+      return;
+    }
+    const corporal = rutina.ejercicios.some(
+      (e) => this.ejercicios().get(e.ejercicioId)?.tipo === 'corporal',
+    );
+    this.porEmpezar.set(null);
+    if (corporal) {
+      this.pesoSugerido.set(await this.sesiones.ultimoPesoCorporal().catch(() => null));
+      this.porEmpezar.set(rutina);
+    } else {
+      await this.crear(rutina, null);
+    }
+  }
+
+  protected async iniciar(pesoCorporalKg: number | null): Promise<void> {
+    const rutina = this.porEmpezar();
+    this.porEmpezar.set(null);
+    if (rutina) {
+      await this.crear(rutina, pesoCorporalKg);
+    }
+  }
+
+  private async crear(rutina: Rutina, pesoCorporalKg: number | null): Promise<void> {
+    if (this.ocupado()) {
+      return;
+    }
+    this.ocupado.set(true);
+    try {
+      const plan = this.plan()!;
+      const { semana, descarga } = this.dia()!;
+      const sesion = prepararSesion({
+        planId: plan.id,
+        progresion: plan.contenido.progresion,
+        rutina,
+        semana,
+        descarga,
+        fecha: this.fecha(),
+        inicio: new Date().toISOString(),
+        pesoCorporalKg,
+        tipoDe: (id) => this.ejercicios().get(id)!.tipo,
+      });
+      await this.sesiones.iniciar(sesion);
+      this.verOtras.set(false);
+      this.abrir(sesion.id);
+    } catch (error) {
+      console.error('No se pudo empezar la sesión', error);
+      this.error.set(this.textos.errorEmpezar);
+    } finally {
+      this.ocupado.set(false);
     }
   }
 }

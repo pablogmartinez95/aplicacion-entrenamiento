@@ -27,6 +27,14 @@ export const routes: Routes = [
     path: 'ajustes',
     loadComponent: () => import('./features/ajustes/ajustes').then((m) => m.Ajustes),
   },
+  {
+    path: 'sesion/:id',
+    loadComponent: () => import('./features/sesion/sesion').then((m) => m.PantallaSesion),
+  },
+  {
+    path: 'sesion/:id/resumen',
+    loadComponent: () => import('./features/sesion/resumen-sesion').then((m) => m.ResumenDeSesion),
+  },
   { path: 'plan/nuevo', loadComponent: editorPlan, canDeactivate: salirDelEditor },
   { path: 'plan/:id/editar', loadComponent: editorPlan, canDeactivate: salirDelEditor },
   {

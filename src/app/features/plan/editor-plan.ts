@@ -39,7 +39,7 @@ import { TEXTOS } from '../../textos';
 import { SelectorEjercicio } from '../compartido/selector-ejercicio';
 import { resumenPlanificado, textoError } from './formato';
 import { FormularioPlanificado } from './formulario-planificado';
-import { aCampo, aNumero } from './numeros';
+import { aCampo, aNumero } from '../compartido/numeros';
 
 type Valor = string | number | null | undefined;
 type Descarga = NonNullable<NonNullable<ContenidoPlan['ciclo']>['descarga']>;

@@ -109,6 +109,17 @@ No todos entrenan igual, así que la app solo sugiere subir la carga según la p
 - Un ejercicio propio eliminado sigue visible en los planes que lo usan, pero no se puede elegir de nuevo.
 - Las superseries no se definen en el plan; se marcan al registrar las series.
 
+### Sesión
+
+- Se empieza desde Hoy, con la rutina del día o cualquier otra del plan activo. Solo puede haber una en curso.
+- Al empezar se copia lo previsto, con la descarga aplicada. Editar el plan no cambia las sesiones.
+- El peso corporal se pide solo si la rutina usa ejercicios de peso corporal, y se puede omitir.
+- Cada serie nueva llega con los datos de la anterior del mismo ejercicio, salvo la nota.
+- Un ejercicio solo se puede sustituir, omitir o quitar mientras no tenga series. Solo se quitan los agregados.
+- Calentamientos y dropsets no cuentan como series hechas. Las que exceden lo previsto se cuentan aparte.
+- Sin ninguna serie no se puede terminar, solo descartar. Descartar borra la sesión con sus series.
+- En el resumen se pueden corregir la duración y anotar rendimiento y nota.
+
 ## 4. Base de datos
 
 SQLite, con fechas en formato ISO, identificadores UUID y migraciones numeradas.
@@ -181,7 +192,7 @@ Un archivo JSON versionado con todos los datos, **sin API keys**. Importarlo ree
 1. Proyecto base (lo crea el usuario); después, navegación y SQLite con migraciones.
 2. Reglas de `core` con sus pruebas.
 3. En tres partes: **3a** catálogo de ejercicios, **3b** plan manual y **3c** perfil.
-4. Sesión, temporizador, comparación y récords. **Desde aquí ya se puede usar para entrenar.**
+4. En tres partes: **4a** registrar la sesión, **4b** referencia anterior y temporizador, y **4c** récords e historial por ejercicio. **Desde la 4a ya se puede usar para entrenar.**
 5. Registro diario y progreso.
 6. Importar plan por copiar/pegar.
 7. Exportar e importar, avisos y sugerencias de carga.

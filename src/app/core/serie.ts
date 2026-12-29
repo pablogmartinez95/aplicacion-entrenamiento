@@ -14,6 +14,7 @@ export interface Serie {
   repeticiones: number | null;
   porLado: boolean;
   duracionSeg: number | null;
+  distanciaM?: number | null;
   esfuerzo: Esfuerzo | null;
   nota?: string;
 }

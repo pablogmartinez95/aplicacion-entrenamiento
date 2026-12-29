@@ -20,7 +20,7 @@ import {
 } from '../../core/plan';
 import { Progresion } from '../../core/sugerencia';
 import { TEXTOS } from '../../textos';
-import { aNumero } from './numeros';
+import { aNumero } from '../compartido/numeros';
 
 type Medida = 'repeticiones' | 'tiempo';
 type Campo =
