@@ -12,6 +12,7 @@ import { Arranque } from './arranque';
 import { BaseDatos } from './data/base-datos';
 import { EjerciciosRepository, SqliteEjerciciosRepository } from './data/ejercicios.repository';
 import { PlanesRepository, SqlitePlanesRepository } from './data/planes.repository';
+import { RegistrosRepository, SqliteRegistrosRepository } from './data/registros.repository';
 import { SesionesRepository, SqliteSesionesRepository } from './data/sesiones.repository';
 import { SqliteBaseDatos } from './data/sqlite-base-datos';
 import { TEXTOS } from './textos';
@@ -27,6 +28,7 @@ export const appConfig: ApplicationConfig = {
     { provide: EjerciciosRepository, useClass: SqliteEjerciciosRepository },
     { provide: PlanesRepository, useClass: SqlitePlanesRepository },
     { provide: SesionesRepository, useClass: SqliteSesionesRepository },
+    { provide: RegistrosRepository, useClass: SqliteRegistrosRepository },
     provideAppInitializer(() => inject(Arranque).iniciar()),
   ],
 };

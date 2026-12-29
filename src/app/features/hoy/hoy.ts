@@ -7,6 +7,7 @@ import { IonButtons } from '@ionic/angular/ion-buttons';
 import { IonContent } from '@ionic/angular/ion-content';
 import { IonHeader } from '@ionic/angular/ion-header';
 import { IonIcon } from '@ionic/angular/ion-icon';
+import { IonModal } from '@ionic/angular/ion-modal';
 import { IonRouterLink } from '@ionic/angular/ion-router-link';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
@@ -17,23 +18,29 @@ import { ultimoEquipo } from '../../core/comparacion';
 import { Ejercicio } from '../../core/ejercicio';
 import { diaDeLaSemana, fechaLocal } from '../../core/fecha';
 import { planEnFecha, Rutina } from '../../core/plan';
+import { RegistroDiario } from '../../core/registro';
 import { prepararSesion, SesionGuardada } from '../../core/sesion';
 import { EjerciciosRepository } from '../../data/ejercicios.repository';
 import { Plan, PlanesRepository } from '../../data/planes.repository';
+import { RegistrosRepository } from '../../data/registros.repository';
 import { SesionesRepository } from '../../data/sesiones.repository';
 import { TEXTOS } from '../../textos';
 import { PedirPeso } from '../compartido/pedir-peso';
 import { VistaRutina } from '../plan/vista-rutina';
+import { resumenRegistro } from '../registro/formato';
+import { FormularioRegistro } from '../registro/formulario-registro';
 
 @Component({
   selector: 'app-hoy',
   imports: [
+    FormularioRegistro,
     IonBadge,
     IonButton,
     IonButtons,
     IonContent,
     IonHeader,
     IonIcon,
+    IonModal,
     IonRouterLink,
     IonTitle,
     IonToolbar,
@@ -113,6 +120,34 @@ import { VistaRutina } from '../plan/vista-rutina';
         }
       }
 
+      <section class="flex items-start justify-between gap-2 px-4 py-4">
+        <div class="min-w-0">
+          <h2 class="font-bold">{{ textosRegistro.titulo }}</h2>
+          @if (errorRegistro()) {
+            <p class="text-sm text-(--ion-color-danger)" role="alert">
+              {{ textosRegistro.errorCarga }}
+            </p>
+          } @else if (registro() !== undefined) {
+            <p class="text-sm break-words opacity-70">
+              {{ resumenDeHoy() || textosRegistro.sinDatos }}
+            </p>
+          }
+        </div>
+        <ion-button fill="outline" (click)="registrando.set(true)">
+          {{ resumenDeHoy() ? textosRegistro.editar : textosRegistro.anotar }}
+        </ion-button>
+      </section>
+
+      <ion-modal [isOpen]="registrando()" (didDismiss)="registrando.set(false)">
+        <ng-template>
+          <app-formulario-registro
+            [fechaInicial]="fecha()"
+            (guardado)="registrando.set(false)"
+            (cerrar)="registrando.set(false)"
+          />
+        </ng-template>
+      </ion-modal>
+
       <ng-template #bloque let-rutina>
         <app-vista-rutina [rutina]="rutina" [ejercicios]="ejercicios()" />
         <div class="flex items-center gap-2 px-4 pb-2">
@@ -143,9 +178,11 @@ export class Hoy {
   private readonly planes = inject(PlanesRepository);
   private readonly ejerciciosRepository = inject(EjerciciosRepository);
   private readonly sesiones = inject(SesionesRepository);
+  private readonly registros = inject(RegistrosRepository);
   private readonly navegacion = inject(NavController);
   protected readonly textos = TEXTOS.hoy;
   protected readonly tituloAjustes = TEXTOS.ajustes.titulo;
+  protected readonly textosRegistro = TEXTOS.registro;
 
   /** El plan activo: `undefined` mientras carga; `null` si no hay. */
   protected readonly plan = signal<Plan | null | undefined>(undefined);
@@ -160,7 +197,15 @@ export class Hoy {
   /** La rutina que espera la respuesta sobre el peso corporal. */
   protected readonly porEmpezar = signal<Rutina | null>(null);
   protected readonly pesoSugerido = signal<number | null>(null);
-  private readonly fecha = signal(fechaLocal());
+  protected readonly fecha = signal(fechaLocal());
+  /** El registro de hoy: `undefined` mientras carga; `null` si no hay. */
+  protected readonly registro = signal<RegistroDiario | null | undefined>(undefined);
+  protected readonly errorRegistro = signal(false);
+  protected readonly registrando = signal(false);
+  protected readonly resumenDeHoy = computed(() => {
+    const registro = this.registro();
+    return registro ? resumenRegistro(registro) : '';
+  });
 
   protected readonly dia = computed(() => {
     const plan = this.plan();
@@ -181,6 +226,7 @@ export class Hoy {
     effect(() => {
       this.planes.cambios();
       this.sesiones.cambios();
+      this.registros.cambios();
       untracked(() => void this.cargar());
     });
   }
@@ -199,6 +245,8 @@ export class Hoy {
   protected async cargar(): Promise<void> {
     const fecha = fechaLocal();
     this.fecha.set(fecha);
+    // Aparte: si falla, la rutina se muestra igual.
+    void this.cargarRegistro(fecha);
     try {
       const [plan, todos, enCurso, hechas] = await Promise.all([
         this.planes.obtenerActivo(),
@@ -214,6 +262,16 @@ export class Hoy {
     } catch (error) {
       console.error('No se pudo cargar la rutina', error);
       this.errorCarga.set(true);
+    }
+  }
+
+  private async cargarRegistro(fecha: string): Promise<void> {
+    try {
+      this.registro.set(await this.registros.obtener(fecha));
+      this.errorRegistro.set(false);
+    } catch (error) {
+      console.error('No se pudo cargar el registro diario', error);
+      this.errorRegistro.set(true);
     }
   }
 

@@ -152,4 +152,15 @@ export const MIGRACIONES: capSQLiteVersionUpgrade[] = [
     // El descanso que siguió a la serie.
     statements: ['ALTER TABLE serie ADD COLUMN descanso_seg INTEGER;'],
   },
+  {
+    toVersion: 6,
+    statements: [
+      'ALTER TABLE registro_diario ADD COLUMN sueno_horas REAL;',
+      'ALTER TABLE registro_diario ADD COLUMN sueno_calidad INTEGER;',
+      'ALTER TABLE registro_diario ADD COLUMN energia INTEGER;',
+      'ALTER TABLE registro_diario ADD COLUMN hambre INTEGER;',
+      'ALTER TABLE registro_diario ADD COLUMN estres INTEGER;',
+      'ALTER TABLE registro_diario ADD COLUMN molestias TEXT;',
+    ],
+  },
 ];
