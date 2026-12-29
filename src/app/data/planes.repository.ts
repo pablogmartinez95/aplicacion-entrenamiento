@@ -6,11 +6,11 @@ import {
   contenidoIgual,
   EjercicioPlanificado,
   EscalaEsfuerzo,
-  Rango,
   Rutina,
 } from '../core/plan';
 import { Progresion } from '../core/sugerencia';
 import { BaseDatos, Sentencia, ValorSql } from './base-datos';
+import { aProgresion, aRango, incrementoDe, insertar } from './filas';
 
 export interface ResumenPlan {
   id: string;
@@ -263,14 +263,6 @@ function aResumen({ id, nombre, activo, fecha_activacion }: FilaPlan): ResumenPl
   return { id, nombre, activo: activo === 1, fechaActivacion: fecha_activacion };
 }
 
-function aProgresion(tipo: Progresion['tipo'], incrementoKg: number | null): Progresion {
-  return tipo === 'semanal' ? { tipo, incrementoKg: incrementoKg! } : { tipo };
-}
-
-function aRango(minimo: number | null, maximo: number | null): Rango | null {
-  return minimo === null || maximo === null ? null : [minimo, maximo];
-}
-
 function aPlanificado(fila: FilaPlanificado): EjercicioPlanificado {
   const esfuerzo = aRango(fila.esfuerzo_min, fila.esfuerzo_max);
   return {
@@ -283,10 +275,6 @@ function aPlanificado(fila: FilaPlanificado): EjercicioPlanificado {
     descansoSeg: aRango(fila.descanso_min, fila.descanso_max),
     progresion: fila.progresion === null ? null : aProgresion(fila.progresion, fila.incremento_kg),
   };
-}
-
-function incrementoDe(progresion: Progresion | null): number | null {
-  return progresion?.tipo === 'semanal' ? progresion.incrementoKg : null;
 }
 
 function sentenciasBorrarVersion(versionId: string): Sentencia[] {
@@ -358,13 +346,4 @@ function sentenciasVersion(
     );
   });
   return sentencias;
-}
-
-/** La tabla y las columnas salen del código; solo los valores vienen del usuario. */
-function insertar(tabla: string, fila: Record<string, ValorSql>): Sentencia {
-  const columnas = Object.keys(fila);
-  return {
-    sql: `INSERT INTO ${tabla} (${columnas.join(', ')}) VALUES (${columnas.map(() => '?').join(', ')})`,
-    valores: Object.values(fila),
-  };
 }

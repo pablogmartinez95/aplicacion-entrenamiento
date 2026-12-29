@@ -76,4 +76,75 @@ export const MIGRACIONES: capSQLiteVersionUpgrade[] = [
       );`,
     ],
   },
+  {
+    toVersion: 4,
+    statements: [
+      // `clave` es el nombre normalizado, para no repetir un equipo.
+      `CREATE TABLE equipo (
+        id TEXT PRIMARY KEY NOT NULL,
+        nombre TEXT NOT NULL,
+        clave TEXT NOT NULL UNIQUE
+      );`,
+      `CREATE TABLE registro_diario (
+        fecha TEXT PRIMARY KEY NOT NULL,
+        peso_kg REAL
+      );`,
+      `CREATE TABLE sesion (
+        id TEXT PRIMARY KEY NOT NULL,
+        fecha TEXT NOT NULL,
+        inicio TEXT NOT NULL,
+        duracion_seg INTEGER,
+        plan_id TEXT REFERENCES plan (id),
+        rutina_clave TEXT,
+        rutina_nombre TEXT NOT NULL,
+        semana INTEGER,
+        descarga INTEGER NOT NULL DEFAULT 0,
+        peso_corporal_kg REAL,
+        rendimiento INTEGER,
+        nota TEXT NOT NULL DEFAULT ''
+      );`,
+      // Solo puede haber una sesión en curso.
+      'CREATE UNIQUE INDEX sesion_unica_en_curso ON sesion ((duracion_seg IS NULL)) WHERE duracion_seg IS NULL;',
+      `CREATE TABLE sesion_ejercicio (
+        id TEXT PRIMARY KEY NOT NULL,
+        sesion_id TEXT NOT NULL REFERENCES sesion (id),
+        orden INTEGER NOT NULL,
+        ejercicio_id TEXT NOT NULL REFERENCES ejercicio (id),
+        tipo_ejercicio TEXT NOT NULL,
+        equipo_id TEXT REFERENCES equipo (id),
+        sustituye_a TEXT REFERENCES ejercicio (id),
+        omitido INTEGER NOT NULL DEFAULT 0,
+        series INTEGER,
+        repeticiones_min INTEGER,
+        repeticiones_max INTEGER,
+        duracion_min INTEGER,
+        duracion_max INTEGER,
+        por_lado INTEGER NOT NULL DEFAULT 0,
+        esfuerzo_escala TEXT,
+        esfuerzo_min REAL,
+        esfuerzo_max REAL,
+        descanso_min INTEGER,
+        descanso_max INTEGER,
+        progresion TEXT,
+        incremento_kg REAL
+      );`,
+      `CREATE TABLE serie (
+        id TEXT PRIMARY KEY NOT NULL,
+        sesion_ejercicio_id TEXT NOT NULL REFERENCES sesion_ejercicio (id),
+        orden INTEGER NOT NULL,
+        tipo TEXT NOT NULL,
+        kg REAL,
+        peso_corporal_kg REAL,
+        repeticiones INTEGER,
+        por_lado INTEGER NOT NULL DEFAULT 0,
+        duracion_seg INTEGER,
+        distancia_m REAL,
+        esfuerzo_escala TEXT,
+        esfuerzo REAL,
+        nota TEXT
+      );`,
+      'CREATE INDEX sesion_ejercicio_por_sesion ON sesion_ejercicio (sesion_id);',
+      'CREATE INDEX serie_por_ejercicio ON serie (sesion_ejercicio_id);',
+    ],
+  },
 ];

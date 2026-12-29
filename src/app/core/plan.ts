@@ -1,4 +1,4 @@
-import { Ciclo, seriesEnDescarga } from './ciclo';
+import { Ciclo, esDescarga, semanaDelCiclo, seriesEnDescarga } from './ciclo';
 import { Dia } from './fecha';
 import { Progresion } from './sugerencia';
 
@@ -158,5 +158,31 @@ export function rutinaEnDescarga(rutina: Rutina, descarga: NonNullable<Ciclo['de
       series: seriesEnDescarga(e.series, descarga.reduccionSeries),
       esfuerzo: { escala: 'rir', rango: descarga.rir },
     })),
+  };
+}
+
+export interface PlanEnFecha {
+  /** `null` si el plan no usa ciclo. */
+  semana: number | null;
+  totalSemanas: number;
+  descarga: boolean;
+  /** Todas las rutinas, con la descarga aplicada si corresponde. */
+  rutinas: Rutina[];
+}
+
+/** Cómo queda el plan activo en una fecha. */
+export function planEnFecha(
+  contenido: ContenidoPlan,
+  activacion: string,
+  fecha: string,
+): PlanEnFecha {
+  const { ciclo, rutinas } = contenido;
+  const semana = ciclo && semanaDelCiclo(activacion, fecha, ciclo.semanas);
+  const descarga = ciclo && semana !== null && esDescarga(semana, ciclo) ? ciclo.descarga : null;
+  return {
+    semana,
+    totalSemanas: ciclo?.semanas ?? 0,
+    descarga: descarga !== null,
+    rutinas: descarga ? rutinas.map((r) => rutinaEnDescarga(r, descarga)) : rutinas,
   };
 }
