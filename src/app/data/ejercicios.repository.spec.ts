@@ -28,11 +28,16 @@ describe('SqliteEjerciciosRepository', () => {
   it('asigna un id a un ejercicio nuevo y limpia el nombre', async () => {
     const { repositorio, baseDatos } = crear();
 
-    await repositorio.guardar({ nombre: '  Remo   raro ', tipo: 'otro', grupo: 'espalda' });
+    const creado = await repositorio.guardar({
+      nombre: '  Remo   raro ',
+      tipo: 'otro',
+      grupo: 'espalda',
+    });
 
     const [id, nombre] = baseDatos.ejecutar.mock.calls[0][1]!;
     expect(id).toMatch(/^[0-9a-f-]{36}$/);
     expect(nombre).toBe('Remo raro');
+    expect(creado).toBe(id);
   });
 
   it('carga el catálogo y anota su versión en un solo lote', async () => {

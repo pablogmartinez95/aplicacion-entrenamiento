@@ -41,6 +41,10 @@ export const routes: Routes = [
       import('./features/ejercicios/detalle-ejercicio').then((m) => m.DetalleEjercicio),
   },
   { path: 'plan/nuevo', loadComponent: editorPlan, canDeactivate: salirDelEditor },
+  {
+    path: 'plan/importar',
+    loadComponent: () => import('./features/plan/importar-plan').then((m) => m.ImportarPlan),
+  },
   { path: 'plan/:id/editar', loadComponent: editorPlan, canDeactivate: salirDelEditor },
   {
     path: 'plan/:id',
