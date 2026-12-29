@@ -9,6 +9,7 @@ import { IonicRouteStrategy } from '@ionic/angular/ionic-route-strategy';
 import { provideIonicAngular } from '@ionic/angular/provide';
 import { routes } from './app.routes';
 import { Arranque } from './arranque';
+import { AjustesRepository, SqliteAjustesRepository } from './data/ajustes.repository';
 import { BaseDatos } from './data/base-datos';
 import { CopiasRepository, SqliteCopiasRepository } from './data/copias.repository';
 import { EjerciciosRepository, SqliteEjerciciosRepository } from './data/ejercicios.repository';
@@ -31,6 +32,7 @@ export const appConfig: ApplicationConfig = {
     { provide: SesionesRepository, useClass: SqliteSesionesRepository },
     { provide: RegistrosRepository, useClass: SqliteRegistrosRepository },
     { provide: CopiasRepository, useClass: SqliteCopiasRepository },
+    { provide: AjustesRepository, useClass: SqliteAjustesRepository },
     provideAppInitializer(() => inject(Arranque).iniciar()),
   ],
 };

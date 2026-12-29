@@ -7,14 +7,20 @@ import { IonContent } from '@ionic/angular/ion-content';
 import { IonHeader } from '@ionic/angular/ion-header';
 import { IonSpinner } from '@ionic/angular/ion-spinner';
 import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToggle } from '@ionic/angular/ion-toggle';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
+import { AjustesAvisos, horaValida } from '../../core/avisos';
 import { fechaLocal } from '../../core/fecha';
+import { AjustesRepository } from '../../data/ajustes.repository';
 import { Copia } from '../../data/copia-datos';
 import { CopiasRepository } from '../../data/copias.repository';
 import { SesionesRepository } from '../../data/sesiones.repository';
 import { Archivos, CopiaPrevia } from '../../platform/archivos';
+import { Notificaciones } from '../../platform/notificaciones';
 import { TEXTOS } from '../../textos';
 import { textoFecha } from '../compartido/fechas';
+import { TemporizadorDescanso } from '../sesion/descanso';
+import { cambiarAviso } from './activar-aviso';
 import { reemplazarConCopia } from './reemplazo';
 
 /** La copia que espera confirmación. */
@@ -34,9 +40,14 @@ interface Pendiente {
     IonHeader,
     IonSpinner,
     IonTitle,
+    IonToggle,
     IonToolbar,
   ],
-  host: { class: 'flex h-full flex-col' },
+  host: {
+    class: 'flex h-full flex-col',
+    // Los permisos se cambian fuera de la app.
+    '(document:visibilitychange)': 'leerPermisos()',
+  },
   template: `
     <ion-header>
       <ion-toolbar>
@@ -48,6 +59,49 @@ interface Pendiente {
     </ion-header>
 
     <ion-content>
+      @if (notificaciones.disponible && avisos(); as actuales) {
+        <section class="flex flex-col gap-3 p-4">
+          <h2 class="text-lg font-bold">{{ textos.avisos }}</h2>
+          <ion-toggle
+            justify="space-between"
+            [checked]="actuales.descanso"
+            (ionChange)="alternar('descanso', $event)"
+          >
+            {{ textos.avisoDescanso }}
+          </ion-toggle>
+          <ion-toggle
+            justify="space-between"
+            [checked]="actuales.entrenamiento"
+            (ionChange)="alternar('entrenamiento', $event)"
+          >
+            {{ textos.avisoEntrenamiento }}
+          </ion-toggle>
+          @if (actuales.entrenamiento) {
+            <label class="flex items-center justify-between gap-3">
+              {{ textos.horaAviso }}
+              <input
+                #hora
+                type="time"
+                class="rounded border px-2 py-1"
+                [value]="actuales.hora"
+                (change)="cambiarHora(hora.value)"
+              />
+            </label>
+          }
+          @if (faltaPermiso()) {
+            <p class="text-sm text-(--ion-color-danger)" role="alert">{{ textos.sinPermiso }}</p>
+          } @else if (actuales.descanso && !exactas()) {
+            <p class="text-sm opacity-70">{{ textos.puedeTardar }}</p>
+            <ion-button expand="block" fill="outline" (click)="permitirAlarmas()">
+              {{ textos.permitirAlarmas }}
+            </ion-button>
+          }
+          @if (errorAvisos()) {
+            <p class="text-sm text-(--ion-color-danger)" role="alert">{{ textos.errorAvisos }}</p>
+          }
+        </section>
+      }
+
       <section class="flex flex-col gap-3 p-4">
         <h2 class="text-lg font-bold">{{ textos.datos }}</h2>
         @if (error(); as mensaje) {
@@ -79,6 +133,13 @@ interface Pendiente {
       </section>
 
       <ion-alert
+        [isOpen]="explicandoAlarmas()"
+        [header]="textos.explicarAlarmasTitulo"
+        [message]="textos.explicarAlarmas"
+        [buttons]="botonesAlarmas"
+        (didDismiss)="explicandoAlarmas.set(false)"
+      />
+      <ion-alert
         [isOpen]="pendiente() !== null"
         [header]="textos.confirmar"
         [message]="pendiente()?.detalle"
@@ -99,6 +160,9 @@ export class Ajustes {
   private readonly copias = inject(CopiasRepository);
   private readonly sesiones = inject(SesionesRepository);
   private readonly archivos = inject(Archivos);
+  private readonly ajustes = inject(AjustesRepository);
+  private readonly temporizador = inject(TemporizadorDescanso);
+  protected readonly notificaciones = inject(Notificaciones);
   protected readonly textos = TEXTOS.ajustes;
 
   protected readonly ocupado = signal(false);
@@ -106,6 +170,22 @@ export class Ajustes {
   protected readonly previa = signal<CopiaPrevia | null>(null);
   protected readonly pendiente = signal<Pendiente | null>(null);
   protected readonly terminado = signal(false);
+
+  protected readonly avisos = signal<AjustesAvisos | null>(null);
+  private readonly permiso = signal(true);
+  protected readonly exactas = signal(true);
+  /** Se negó el permiso al intentar encender un aviso. */
+  private readonly rechazado = signal(false);
+  protected readonly errorAvisos = signal(false);
+  protected readonly explicandoAlarmas = signal(false);
+  protected readonly faltaPermiso = computed(() => {
+    const avisos = this.avisos();
+    return !this.permiso() && (this.rechazado() || !!avisos?.descanso || !!avisos?.entrenamiento);
+  });
+  protected readonly botonesAlarmas = [
+    { text: TEXTOS.ajustes.ahoraNo, role: 'cancel' },
+    { text: TEXTOS.ajustes.continuar, handler: (): void => void this.permitirAlarmas() },
+  ];
 
   protected readonly botonesConfirmar = computed(() => {
     const copia = this.pendiente()?.copia;
@@ -121,6 +201,75 @@ export class Ajustes {
 
   constructor() {
     void this.cargarPrevia();
+    void this.cargarAvisos();
+  }
+
+  protected async alternar(aviso: 'descanso' | 'entrenamiento', evento: Event): Promise<void> {
+    const interruptor = evento.target as HTMLIonToggleElement;
+    this.errorAvisos.set(false);
+    this.rechazado.set(false);
+    try {
+      const resultado = await cambiarAviso(
+        aviso,
+        interruptor.checked,
+        this.ajustes,
+        this.notificaciones,
+      );
+      this.rechazado.set(resultado === 'sin-permiso');
+      this.explicandoAlarmas.set(resultado === 'falta-exacta');
+    } catch (error) {
+      console.error('No se pudo cambiar el aviso', error);
+      this.errorAvisos.set(true);
+    }
+    await this.cargarAvisos();
+    // Si no se guardó, el interruptor vuelve a como estaba.
+    interruptor.checked = this.avisos()?.[aviso] ?? false;
+  }
+
+  protected async cambiarHora(hora: string): Promise<void> {
+    if (!horaValida(hora)) {
+      return;
+    }
+    this.errorAvisos.set(false);
+    try {
+      await this.ajustes.guardarAvisos({ hora });
+    } catch (error) {
+      console.error('No se pudo guardar la hora del aviso', error);
+      this.errorAvisos.set(true);
+    }
+    await this.cargarAvisos();
+  }
+
+  protected async permitirAlarmas(): Promise<void> {
+    try {
+      this.exactas.set(await this.notificaciones.pedirAlarmasExactas());
+    } catch (error) {
+      console.error('No se pudo abrir el permiso de alarmas', error);
+      this.errorAvisos.set(true);
+    }
+  }
+
+  protected async leerPermisos(): Promise<void> {
+    try {
+      const [permiso, exactas] = await Promise.all([
+        this.notificaciones.permiso(),
+        this.notificaciones.alarmasExactas(),
+      ]);
+      this.permiso.set(permiso);
+      this.exactas.set(exactas);
+    } catch (error) {
+      console.error('No se pudieron leer los permisos', error);
+    }
+  }
+
+  private async cargarAvisos(): Promise<void> {
+    try {
+      await this.leerPermisos();
+      this.avisos.set(await this.ajustes.avisos());
+    } catch (error) {
+      console.error('No se pudieron cargar los avisos', error);
+      this.errorAvisos.set(true);
+    }
   }
 
   protected momento(fecha: Date): string {
@@ -170,6 +319,8 @@ export class Ajustes {
 
   private async reemplazar(copia: Copia): Promise<void> {
     await this.ocuparse(this.textos.errorImportar, async () => {
+      // Su serie puede dejar de existir, y su aviso ya no corresponde.
+      this.temporizador.detener();
       await reemplazarConCopia(this.copias, this.archivos, copia);
       this.terminado.set(true);
     });
