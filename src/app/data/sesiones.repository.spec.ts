@@ -175,3 +175,15 @@ describe('SqliteSesionesRepository', () => {
     ]);
   });
 });
+
+describe('SqliteSesionesRepository.terminadas', () => {
+  it('pide solo las terminadas, de la más reciente a la más antigua', async () => {
+    const { repositorio, baseDatos } = crear();
+
+    await repositorio.terminadas();
+
+    const [sql] = baseDatos.consultar.mock.calls[0];
+    expect(sql).toContain('duracion_seg IS NOT NULL');
+    expect(sql).toContain('ORDER BY x.inicio DESC');
+  });
+});

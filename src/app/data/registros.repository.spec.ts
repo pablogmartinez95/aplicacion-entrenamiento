@@ -44,6 +44,14 @@ describe('SqliteRegistrosRepository', () => {
     ]);
   });
 
+  it('pide solo los días con peso, en orden', async () => {
+    const { repositorio, baseDatos } = crear();
+    baseDatos.consultar.mockResolvedValueOnce([{ fecha: '2026-01-05', kg: 80 }]);
+
+    expect(await repositorio.pesos()).toEqual([{ fecha: '2026-01-05', kg: 80 }]);
+    expect(baseDatos.consultar.mock.calls[0][0]).toContain('peso_kg IS NOT NULL ORDER BY fecha');
+  });
+
   it('lee la fila del día', async () => {
     const { repositorio, baseDatos } = crear();
     baseDatos.consultar.mockResolvedValueOnce([

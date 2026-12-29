@@ -9,6 +9,8 @@ import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
 import { IonList } from '@ionic/angular/ion-list';
 import { IonModal } from '@ionic/angular/ion-modal';
+import { IonSegment } from '@ionic/angular/ion-segment';
+import { IonSegmentButton } from '@ionic/angular/ion-segment-button';
 import { IonSelect } from '@ionic/angular/ion-select';
 import { IonSelectOption } from '@ionic/angular/ion-select-option';
 import { IonTitle } from '@ionic/angular/ion-title';
@@ -17,11 +19,14 @@ import { NavController } from '@ionic/angular/nav-controller';
 import { Contexto } from '../../core/comparacion';
 import { Ejercicio } from '../../core/ejercicio';
 import { contextosUsados, rutinasUsadas, SesionAnterior, seriesDe } from '../../core/historial';
+import { marcasPorSesion, numeroDeDia } from '../../core/progreso';
 import { mejoresMarcas, TipoRecord } from '../../core/records';
 import { Serie } from '../../core/serie';
 import { EjerciciosRepository } from '../../data/ejercicios.repository';
 import { SesionesRepository } from '../../data/sesiones.repository';
 import { TEXTOS } from '../../textos';
+import { textoFecha, textoFechaCorta } from '../compartido/fechas';
+import { GraficoLineas } from '../compartido/grafico-lineas';
 import { textoMarca } from '../compartido/marcas';
 import { resumenSerie } from '../sesion/formato';
 import { FormularioEjercicio } from './formulario-ejercicio';
@@ -31,6 +36,7 @@ import { FormularioEjercicio } from './formulario-ejercicio';
   selector: 'app-detalle-ejercicio',
   imports: [
     FormularioEjercicio,
+    GraficoLineas,
     IonBackButton,
     IonButton,
     IonButtons,
@@ -40,6 +46,8 @@ import { FormularioEjercicio } from './formulario-ejercicio';
     IonLabel,
     IonList,
     IonModal,
+    IonSegment,
+    IonSegmentButton,
     IonSelect,
     IonSelectOption,
     IonTitle,
@@ -129,6 +137,24 @@ import { FormularioEjercicio } from './formulario-ejercicio';
             }
           </ion-list>
 
+          @if (grafico(); as actual) {
+            <section class="px-4 pt-2">
+              @if (actual.opciones.length > 1) {
+                <ion-segment [value]="actual.marca" (ionChange)="elegirMarca($event.detail.value)">
+                  @for (opcion of actual.opciones; track opcion) {
+                    <ion-segment-button [value]="opcion">{{
+                      textos.selector[opcion]
+                    }}</ion-segment-button>
+                  }
+                </ion-segment>
+              }
+              <app-grafico-lineas
+                [tramos]="[actual.puntos]"
+                [descripcion]="textos.evolucion(nombresMarcas[actual.marca])"
+              />
+            </section>
+          }
+
           <ion-list>
             @for (sesion of lista(); track sesion.id) {
               <ion-item>
@@ -209,19 +235,44 @@ export class DetalleEjercicio {
     });
   });
   protected readonly rutinas = computed(() => rutinasUsadas(this.conSeries()));
+  private readonly filtradas = computed(() => {
+    const rutina = this.rutina();
+    return this.conSeries().filter((sesion) => rutina === null || sesion.rutinaId === rutina);
+  });
+  private readonly marcaElegida = signal<TipoRecord>('peso');
+  /** `null` si ninguna marca tiene al menos dos sesiones. */
+  protected readonly grafico = computed(() => {
+    const contexto = this.contexto();
+    if (!contexto) {
+      return null;
+    }
+    const series = (['peso', '1rm', 'volumen'] satisfies TipoRecord[])
+      .map((marca) => ({ marca, datos: marcasPorSesion(this.filtradas(), contexto, marca) }))
+      .filter(({ datos }) => datos.length > 1);
+    const actual = series.find((s) => s.marca === this.marcaElegida()) ?? series[0];
+    return actual
+      ? {
+          marca: actual.marca,
+          opciones: series.map((s) => s.marca),
+          puntos: actual.datos.map(({ fecha, kg }) => ({
+            dia: numeroDeDia(fecha),
+            valor: kg,
+            fecha: textoFechaCorta(fecha),
+            texto: textoMarca(actual.marca, kg),
+          })),
+        }
+      : null;
+  });
   protected readonly lista = computed(() => {
     const contexto = this.contexto();
-    const rutina = this.rutina();
-    return this.conSeries()
-      .filter((sesion) => rutina === null || sesion.rutinaId === rutina)
-      .map((sesion) => ({
-        id: sesion.id,
-        fecha: textoFecha(sesion.fecha),
-        rutina: sesion.rutinaNombre,
-        series: seriesDe(sesion, contexto).map((serie: Serie) =>
-          resumenSerie(contexto.tipoEjercicio, serie),
-        ),
-      }));
+    return this.filtradas().map((sesion) => ({
+      id: sesion.id,
+      fecha: textoFecha(sesion.fecha),
+      rutina: sesion.rutinaNombre,
+      series: seriesDe(sesion, contexto).map((serie: Serie) =>
+        resumenSerie(contexto.tipoEjercicio, serie),
+      ),
+    }));
   });
 
   constructor() {
@@ -259,6 +310,10 @@ export class DetalleEjercicio {
     this.rutina.set(null);
   }
 
+  protected elegirMarca(marca: unknown): void {
+    this.marcaElegida.set(marca as TipoRecord);
+  }
+
   protected async alCambiar(): Promise<void> {
     this.editando.set(false);
     await this.cargar();
@@ -267,13 +322,4 @@ export class DetalleEjercicio {
       await this.navegacion.pop();
     }
   }
-}
-
-function textoFecha(fecha: string): string {
-  return new Date(`${fecha}T00:00:00`).toLocaleDateString('es', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
 }
