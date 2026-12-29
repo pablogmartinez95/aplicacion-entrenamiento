@@ -10,6 +10,7 @@ import { provideIonicAngular } from '@ionic/angular/provide';
 import { routes } from './app.routes';
 import { Arranque } from './arranque';
 import { BaseDatos } from './data/base-datos';
+import { CopiasRepository, SqliteCopiasRepository } from './data/copias.repository';
 import { EjerciciosRepository, SqliteEjerciciosRepository } from './data/ejercicios.repository';
 import { PlanesRepository, SqlitePlanesRepository } from './data/planes.repository';
 import { RegistrosRepository, SqliteRegistrosRepository } from './data/registros.repository';
@@ -29,6 +30,7 @@ export const appConfig: ApplicationConfig = {
     { provide: PlanesRepository, useClass: SqlitePlanesRepository },
     { provide: SesionesRepository, useClass: SqliteSesionesRepository },
     { provide: RegistrosRepository, useClass: SqliteRegistrosRepository },
+    { provide: CopiasRepository, useClass: SqliteCopiasRepository },
     provideAppInitializer(() => inject(Arranque).iniciar()),
   ],
 };
