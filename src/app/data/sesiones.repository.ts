@@ -16,6 +16,17 @@ export interface Equipo {
 
 export type CierreSesion = Pick<SesionGuardada, 'rendimiento' | 'nota'> & { duracionSeg: number };
 
+/** Lo que se muestra de cada sesión en el historial. */
+export interface SesionTerminada {
+  id: string;
+  fecha: string;
+  rutinaNombre: string;
+  duracionSeg: number;
+  rendimiento: number | null;
+  /** Sin calentamientos ni dropsets. */
+  series: number;
+}
+
 export abstract class SesionesRepository {
   /** Cambia con cada escritura, para que las pantallas abiertas vuelvan a leer. */
   readonly cambios = signal(0);
@@ -24,6 +35,8 @@ export abstract class SesionesRepository {
   abstract enCurso(): Promise<SesionGuardada | null>;
   /** Sesiones terminadas con alguno de esos ejercicios, de la más reciente a la más antigua. */
   abstract anteriores(ejercicioIds: string[]): Promise<SesionAnterior[]>;
+  /** De la más reciente a la más antigua. */
+  abstract terminadas(): Promise<SesionTerminada[]>;
   /** Claves de las rutinas con una sesión terminada en esa fecha. */
   abstract rutinasHechas(fecha: string): Promise<string[]>;
   /** Falla si ya hay otra en curso. */
@@ -170,6 +183,18 @@ export class SqliteSesionesRepository extends SesionesRepository {
       ejercicio.series.push(aSerie(fila));
     }
     return [...sesiones.values()];
+  }
+
+  override terminadas(): Promise<SesionTerminada[]> {
+    return this.baseDatos.consultar<SesionTerminada>(
+      `SELECT x.id, x.fecha, x.rutina_nombre AS rutinaNombre, x.duracion_seg AS duracionSeg,
+              x.rendimiento,
+              (SELECT COUNT(*) FROM serie s JOIN sesion_ejercicio e ON e.id = s.sesion_ejercicio_id
+               WHERE e.sesion_id = x.id AND s.tipo IN ('normal', 'superserie')) AS series
+       FROM sesion x
+       WHERE x.duracion_seg IS NOT NULL
+       ORDER BY x.inicio DESC`,
+    );
   }
 
   override async rutinasHechas(fecha: string): Promise<string[]> {

@@ -30,6 +30,13 @@ Rápido y opcional; cualquier campo puede quedar vacío:
 
 Se abre desde Hoy, también sin plan activo. Se puede completar o corregir cualquier día pasado, no uno futuro. El peso es mayor que 0 y las horas de sueño van de 0 a 24. Guardar todo vacío borra el registro del día. Corregir un peso no cambia las sesiones ya hechas.
 
+### Progreso
+
+- Muestra el último promedio semanal de peso y su diferencia con la semana anterior que tenga datos. Las semanas van de lunes a domingo; una sin pesajes no se inventa ni cuenta como cero, y ahí se corta la línea.
+- El gráfico de peso tiene periodos de 3 meses (por defecto), 1 año y todo.
+- El historial lista las sesiones terminadas; al tocar una se abre su resumen, con sus series.
+- El detalle de un ejercicio grafica, por sesión, el mejor peso, el 1RM estimado o el volumen, con los mismos filtros que su historial. Aparece con dos sesiones o más.
+
 ## 2. Cómo se registra la carga
 
 La carga se anota como **total en kg**. Cada ejercicio tiene un tipo, que indica con qué se hace:

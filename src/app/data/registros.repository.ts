@@ -1,4 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { Peso } from '../core/progreso';
 import { estaVacio, RegistroDiario } from '../core/registro';
 import { BaseDatos } from './base-datos';
 
@@ -7,6 +8,8 @@ export abstract class RegistrosRepository {
   readonly cambios = signal(0);
 
   abstract obtener(fecha: string): Promise<RegistroDiario | null>;
+  /** Los días con peso anotado, del más antiguo al más reciente. */
+  abstract pesos(): Promise<Peso[]>;
   /** Reemplaza el del día; si está vacío, lo borra. */
   abstract guardar(registro: RegistroDiario): Promise<void>;
 }
@@ -43,6 +46,12 @@ export class SqliteRegistrosRepository extends RegistrosRepository {
           molestias: fila.molestias ?? '',
         }
       : null;
+  }
+
+  override pesos(): Promise<Peso[]> {
+    return this.baseDatos.consultar<Peso>(
+      'SELECT fecha, peso_kg AS kg FROM registro_diario WHERE peso_kg IS NOT NULL ORDER BY fecha',
+    );
   }
 
   override async guardar(registro: RegistroDiario): Promise<void> {
