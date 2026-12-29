@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { IonBadge } from '@ionic/angular/ion-badge';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonContent } from '@ionic/angular/ion-content';
@@ -15,6 +15,7 @@ import { IonSelect } from '@ionic/angular/ion-select';
 import { IonSelectOption } from '@ionic/angular/ion-select-option';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
+import { NavController } from '@ionic/angular/nav-controller';
 import { addIcons } from 'ionicons';
 import { add } from 'ionicons/icons';
 import {
@@ -86,11 +87,7 @@ import { FormularioEjercicio } from './formulario-ejercicio';
       } @else if (ejercicios() !== null) {
         <ion-list class="pb-20">
           @for (ejercicio of visibles(); track ejercicio.id) {
-            <ion-item
-              [button]="ejercicio.propio"
-              [detail]="ejercicio.propio"
-              (click)="editar(ejercicio)"
-            >
+            <ion-item button (click)="abrir(ejercicio.id)">
               <ion-label class="ion-text-wrap">
                 <h2>{{ ejercicio.nombre }}</h2>
                 <p>{{ textos.tipos[ejercicio.tipo] }} · {{ textos.grupos[ejercicio.grupo] }}</p>
@@ -114,13 +111,13 @@ import { FormularioEjercicio } from './formulario-ejercicio';
       }
     </ion-content>
 
-    <ion-modal [isOpen]="formulario() !== null" (didDismiss)="formulario.set(null)">
+    <ion-modal [isOpen]="creando()" (didDismiss)="creando.set(false)">
       <ng-template>
         <app-formulario-ejercicio
-          [ejercicio]="formulario()?.ejercicio ?? null"
+          [ejercicio]="null"
           [existentes]="ejercicios() ?? []"
-          (cambiado)="alCambiar()"
-          (cerrar)="formulario.set(null)"
+          (cambiado)="creando.set(false)"
+          (cerrar)="creando.set(false)"
         />
       </ng-template>
     </ion-modal>
@@ -128,6 +125,7 @@ import { FormularioEjercicio } from './formulario-ejercicio';
 })
 export class Ejercicios {
   private readonly repositorio = inject(EjerciciosRepository);
+  private readonly navegacion = inject(NavController);
   protected readonly textos = TEXTOS;
   protected readonly grupos = GRUPOS_MUSCULARES;
 
@@ -135,15 +133,18 @@ export class Ejercicios {
   protected readonly errorCarga = signal(false);
   protected readonly busqueda = signal('');
   protected readonly grupo = signal<GrupoMuscular | null>(null);
-  /** Abierto si no es `null`; sin ejercicio, es un alta. */
-  protected readonly formulario = signal<{ ejercicio: Ejercicio | null } | null>(null);
+  protected readonly creando = signal(false);
   protected readonly visibles = computed(() =>
     filtrarEjercicios(this.ejercicios() ?? [], this.busqueda(), this.grupo()),
   );
 
   constructor() {
     addIcons({ add });
-    void this.cargar();
+    // Carga al entrar y cada vez que se guarda o elimina un ejercicio.
+    effect(() => {
+      this.repositorio.cambios();
+      untracked(() => void this.cargar());
+    });
   }
 
   protected async cargar(): Promise<void> {
@@ -157,17 +158,10 @@ export class Ejercicios {
   }
 
   protected crear(): void {
-    this.formulario.set({ ejercicio: null });
+    this.creando.set(true);
   }
 
-  protected editar(ejercicio: Ejercicio): void {
-    if (ejercicio.propio) {
-      this.formulario.set({ ejercicio });
-    }
-  }
-
-  protected alCambiar(): void {
-    this.formulario.set(null);
-    void this.cargar();
+  protected abrir(ejercicioId: string): void {
+    void this.navegacion.navigateForward(['/ejercicio', ejercicioId]);
   }
 }

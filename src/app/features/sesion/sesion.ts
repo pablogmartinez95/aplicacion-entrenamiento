@@ -114,7 +114,14 @@ type Ventana =
             <div class="flex items-start justify-between gap-2 pl-4">
               <div class="pt-2">
                 <h2 class="text-lg font-bold" [class.opacity-50]="e.omitido">
-                  {{ nombreDe(e.ejercicioId) }}
+                  <button
+                    type="button"
+                    class="cursor-pointer text-left underline decoration-dotted underline-offset-4"
+                    [attr.aria-label]="textos.verHistorial(nombreDe(e.ejercicioId))"
+                    (click)="verHistorial(e.ejercicioId)"
+                  >
+                    {{ nombreDe(e.ejercicioId) }}
+                  </button>
                 </h2>
                 <p class="text-sm opacity-70">
                   @if (e.sustituyeA) {
@@ -368,9 +375,10 @@ export class PantallaSesion {
 
   constructor() {
     addIcons({ ellipsisVertical });
-    // Carga al entrar y cada vez que se guarda un descanso.
+    // Carga al entrar, al guardar un descanso y al editar un ejercicio desde su historial.
     effect(() => {
       this.temporizador.guardados();
+      this.ejerciciosRepository.cambios();
       untracked(() => void this.cargar());
     });
   }
@@ -422,6 +430,10 @@ export class PantallaSesion {
 
   protected texto(ejercicio: EjercicioSesion, serie: Serie): string {
     return resumenSerie(ejercicio.tipoEjercicio, serie);
+  }
+
+  protected verHistorial(ejercicioId: string): void {
+    void this.navegacion.navigateForward(['/ejercicio', ejercicioId]);
   }
 
   protected anotar(ejercicio: EjercicioSesion): void {

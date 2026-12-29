@@ -1,7 +1,9 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { sonComparables } from '../core/comparacion';
 import { limpiarNombre, normalizarNombre } from '../core/ejercicio';
+import { SesionAnterior } from '../core/historial';
 import { EjercicioPlanificado, EscalaEsfuerzo } from '../core/plan';
-import { Esfuerzo, Sesion, TipoEjercicio, TipoSerie } from '../core/serie';
+import { Esfuerzo, TipoEjercicio, TipoSerie } from '../core/serie';
 import { EjercicioSesion, SerieGuardada, SesionGuardada } from '../core/sesion';
 import { Progresion } from '../core/sugerencia';
 import { BaseDatos, Sentencia, ValorSql } from './base-datos';
@@ -21,7 +23,7 @@ export abstract class SesionesRepository {
   abstract obtener(id: string): Promise<SesionGuardada | null>;
   abstract enCurso(): Promise<SesionGuardada | null>;
   /** Sesiones terminadas con alguno de esos ejercicios, de la más reciente a la más antigua. */
-  abstract anteriores(ejercicioIds: string[]): Promise<Sesion[]>;
+  abstract anteriores(ejercicioIds: string[]): Promise<SesionAnterior[]>;
   /** Claves de las rutinas con una sesión terminada en esa fecha. */
   abstract rutinasHechas(fecha: string): Promise<string[]>;
   /** Falla si ya hay otra en curso. */
@@ -107,7 +109,7 @@ interface FilaSerie {
 
 type FilaAnterior = FilaSerie &
   Pick<FilaEjercicio, 'ejercicio_id' | 'tipo_ejercicio' | 'equipo_id'> &
-  Pick<FilaSesion, 'fecha' | 'rutina_clave'> & { sesion_id: string };
+  Pick<FilaSesion, 'fecha' | 'inicio' | 'rutina_clave' | 'rutina_nombre'> & { sesion_id: string };
 
 /** El ejercicio todavía no tiene series. */
 const SIN_SERIES =
@@ -125,13 +127,13 @@ export class SqliteSesionesRepository extends SesionesRepository {
     return this.buscar('duracion_seg IS NULL', []);
   }
 
-  override async anteriores(ejercicioIds: string[]): Promise<Sesion[]> {
+  override async anteriores(ejercicioIds: string[]): Promise<SesionAnterior[]> {
     if (ejercicioIds.length === 0) {
       return [];
     }
     const filas = await this.baseDatos.consultar<FilaAnterior>(
       `SELECT s.*, e.ejercicio_id, e.tipo_ejercicio, e.equipo_id,
-              x.id AS sesion_id, x.fecha, x.rutina_clave
+              x.id AS sesion_id, x.fecha, x.inicio, x.rutina_clave, x.rutina_nombre
        FROM serie s
        JOIN sesion_ejercicio e ON e.id = s.sesion_ejercicio_id
        JOIN sesion x ON x.id = e.sesion_id
@@ -140,24 +142,29 @@ export class SqliteSesionesRepository extends SesionesRepository {
        ORDER BY x.inicio DESC, e.orden, s.orden`,
       ejercicioIds,
     );
-    const sesiones = new Map<string, Sesion>();
+    const sesiones = new Map<string, SesionAnterior>();
     for (const fila of filas) {
       let sesion = sesiones.get(fila.sesion_id);
       if (!sesion) {
-        sesion = { rutinaId: fila.rutina_clave, fecha: fila.fecha, ejercicios: [] };
+        sesion = {
+          id: fila.sesion_id,
+          fecha: fila.fecha,
+          inicio: fila.inicio,
+          rutinaId: fila.rutina_clave,
+          rutinaNombre: fila.rutina_nombre,
+          ejercicios: [],
+        };
         sesiones.set(fila.sesion_id, sesion);
       }
       // Un ejercicio repetido en la sesión se junta: son series del mismo contexto.
-      let ejercicio = sesion.ejercicios.find(
-        (e) => e.ejercicioId === fila.ejercicio_id && e.equipoId === fila.equipo_id,
-      );
+      const contexto = {
+        ejercicioId: fila.ejercicio_id,
+        tipoEjercicio: fila.tipo_ejercicio,
+        equipoId: fila.equipo_id,
+      };
+      let ejercicio = sesion.ejercicios.find((e) => sonComparables(e, contexto));
       if (!ejercicio) {
-        ejercicio = {
-          ejercicioId: fila.ejercicio_id,
-          tipoEjercicio: fila.tipo_ejercicio,
-          equipoId: fila.equipo_id,
-          series: [],
-        };
+        ejercicio = { ...contexto, series: [] };
         sesion.ejercicios.push(ejercicio);
       }
       ejercicio.series.push(aSerie(fila));

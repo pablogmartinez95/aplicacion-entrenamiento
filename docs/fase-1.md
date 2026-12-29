@@ -124,6 +124,9 @@ No todos entrenan igual, así que la app solo sugiere subir la carga según la p
 - Cada ejercicio llega con el equipo de la última vez en la misma rutina o, si no hay, en cualquier otra. Un sustituto usa todo su historial.
 - Sin ninguna serie no se puede terminar, solo descartar. Descartar borra la sesión con sus series.
 - En el resumen se pueden corregir la duración y anotar rendimiento y nota.
+- Los récords se anuncian solo en el resumen y se comparan con las sesiones que empezaron antes.
+- El historial de un ejercicio se abre desde Ejercicios o tocando su nombre en la sesión; los propios se editan desde ahí.
+- En ese historial, el equipo filtra marcas y sesiones; la rutina, solo las sesiones.
 
 ## 4. Base de datos
 

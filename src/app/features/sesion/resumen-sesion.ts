@@ -14,9 +14,12 @@ import { IonTextarea } from '@ionic/angular/ion-textarea';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { NavController } from '@ionic/angular/nav-controller';
+import { recordsDeSesion } from '../../core/historial';
 import { resumirSesion, SesionGuardada } from '../../core/sesion';
+import { EjerciciosRepository } from '../../data/ejercicios.repository';
 import { SesionesRepository } from '../../data/sesiones.repository';
 import { TEXTOS } from '../../textos';
+import { textoMarca } from '../compartido/marcas';
 import { aNumero } from '../compartido/numeros';
 
 /** Lo que quedó de una sesión terminada, con su valoración. */
@@ -72,6 +75,19 @@ import { aNumero } from '../compartido/numeros';
             }
           }
         </div>
+        @if (records().length > 0) {
+          <section class="px-4 pt-4">
+            <h3 class="font-bold">{{ textos.records }}</h3>
+            @for (ejercicio of records(); track $index) {
+              <div class="pt-2">
+                <p>{{ ejercicio.titulo }}</p>
+                @for (linea of ejercicio.lineas; track linea) {
+                  <p class="text-sm opacity-70">{{ linea }}</p>
+                }
+              </div>
+            }
+          </section>
+        }
         <ion-list>
           <ion-item>
             <ion-input
@@ -121,6 +137,7 @@ import { aNumero } from '../compartido/numeros';
 })
 export class ResumenDeSesion {
   private readonly sesiones = inject(SesionesRepository);
+  private readonly ejercicios = inject(EjerciciosRepository);
   private readonly navegacion = inject(NavController);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
 
@@ -135,6 +152,7 @@ export class ResumenDeSesion {
   protected readonly minutos = signal('');
   protected readonly rendimiento = signal<number | null>(null);
   protected readonly nota = signal('');
+  protected readonly records = signal<{ titulo: string; lineas: string[] }[]>([]);
 
   protected readonly resumen = computed(() => {
     const sesion = this.sesion();
@@ -159,9 +177,44 @@ export class ResumenDeSesion {
       }
       this.sesion.set(sesion);
       this.errorCarga.set(false);
+      if (sesion) {
+        await this.cargarRecords(sesion);
+      }
     } catch (error) {
       console.error('No se pudo cargar la sesión', error);
       this.errorCarga.set(true);
+    }
+  }
+
+  /** Aparte: si fallan, el resumen se puede usar igual. */
+  private async cargarRecords(sesion: SesionGuardada): Promise<void> {
+    try {
+      const [historial, ejercicios, equipos] = await Promise.all([
+        this.sesiones.anteriores([...new Set(sesion.ejercicios.map((e) => e.ejercicioId))]),
+        this.ejercicios.listarTodos(),
+        this.sesiones.equipos(),
+      ]);
+      const nombres = new Map(ejercicios.map((e) => [e.id, e.nombre]));
+      const etiquetas = new Map(equipos.map((e) => [e.id, e.nombre]));
+      this.records.set(
+        recordsDeSesion(sesion, historial).map(({ contexto, records }) => ({
+          titulo: [
+            nombres.get(contexto.ejercicioId) ?? contexto.ejercicioId,
+            contexto.equipoId && etiquetas.get(contexto.equipoId),
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          lineas: records.map((r) =>
+            this.textos.record(
+              TEXTOS.marcas[r.tipo],
+              textoMarca(r.tipo, r.valor),
+              textoMarca(r.tipo, r.anterior),
+            ),
+          ),
+        })),
+      );
+    } catch (error) {
+      console.error('No se pudieron calcular los récords', error);
     }
   }
 

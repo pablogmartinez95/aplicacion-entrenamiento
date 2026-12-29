@@ -49,6 +49,7 @@ export const TEXTOS = {
     sustituyeA: (nombre: string) => `Sustituye a ${nombre}`,
     omitido: 'Omitido',
     opciones: 'Opciones del ejercicio',
+    verHistorial: (nombre: string) => `Ver historial: ${nombre}`,
     sustituir: 'Sustituir',
     omitir: 'Omitir',
     deshacerOmision: 'Deshacer omisión',
@@ -122,6 +123,18 @@ export const TEXTOS = {
     rendimiento: 'Rendimiento (1 a 10)',
     nota: 'Nota',
     listo: 'Listo',
+    records: 'Récords',
+    record: (marca: string, valor: string, anterior: string) =>
+      `${marca}: ${valor} (antes ${anterior})`,
+  },
+  marcas: { peso: 'Mejor peso', volumen: 'Mejor volumen', '1rm': '1RM estimado' },
+  historial: {
+    titulo: 'Historial',
+    rutina: 'Rutina',
+    todasLasRutinas: 'Todas las rutinas',
+    vacio: 'Todavía no hay sesiones terminadas con este ejercicio.',
+    noExiste: 'Este ejercicio ya no existe.',
+    errorCarga: 'No se pudo cargar el historial.',
   },
   plan: {
     titulo: 'Plan',
