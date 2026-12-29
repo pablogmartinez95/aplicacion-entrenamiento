@@ -128,7 +128,7 @@ No todos entrenan igual, así que la app solo sugiere subir la carga según la p
 - Calentamientos y dropsets no cuentan como series hechas. Las que exceden lo previsto se cuentan aparte.
 - La referencia se muestra serie por serie, en el mismo orden; los calentamientos no ocupan lugar.
 - Al pie se ve el tiempo total de la sesión, que no se pausa.
-- Al anotar una serie nueva, en su lugar empieza el descanso: cuenta hacia atrás desde el mínimo previsto y vibra al cumplirse; sin descanso previsto, cuenta hacia arriba. El aviso con la app en segundo plano queda para la etapa 7b.
+- Al anotar una serie nueva, en su lugar empieza el descanso: cuenta hacia atrás desde el mínimo previsto y vibra al cumplirse; sin descanso previsto, cuenta hacia arriba. Con la app en segundo plano avisa una [notificación](#avisos), si está activada.
 - El descanso se guarda en la serie al cumplirse o al cerrarlo, sin pasar del objetivo. No se guarda si se anota otra serie o se termina la sesión sin cerrarlo.
 - Cada ejercicio llega con el equipo de la última vez en la misma rutina o, si no hay, en cualquier otra. Un sustituto usa todo su historial.
 - Sin ninguna serie no se puede terminar, solo descartar. Descartar borra la sesión con sus series.
@@ -136,6 +136,15 @@ No todos entrenan igual, así que la app solo sugiere subir la carga según la p
 - Los récords se anuncian solo en el resumen y se comparan con las sesiones que empezaron antes.
 - El historial de un ejercicio se abre desde Ejercicios o tocando su nombre en la sesión; los propios se editan desde ahí.
 - En ese historial, el equipo filtra marcas y sesiones; la rutina, solo las sesiones.
+
+### Avisos
+
+Notificaciones locales en Android, sin servidor. Vienen apagados y se activan en Ajustes; nunca se pide un permiso durante una sesión.
+
+- **Fin del descanso:** solo con la app oculta o cerrada, con sonido y vibración. A la vista, solo vibra. Sin el permiso "Alarmas y recordatorios" puede llegar tarde.
+- **Entrenamiento del día:** a una sola hora, los días con rutina en el plan activo. No llega por una rutina ya hecha ni con una sesión en curso.
+- Los de entrenamiento se programan para los próximos 28 días y se renuevan al usar la app.
+- Las preferencias se guardan en `ajuste`, así que entran en las copias.
 
 ## 4. Base de datos
 

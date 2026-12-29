@@ -4,6 +4,7 @@ import { IonButton } from '@ionic/angular/ion-button';
 import { IonContent } from '@ionic/angular/ion-content';
 import { IonRouterOutlet } from '@ionic/angular/ion-router-outlet';
 import { Arranque } from './arranque';
+import { Recordatorios } from './features/avisos/recordatorios';
 import { escucharBotonAtras } from './platform/boton-atras';
 import { TEXTOS } from './textos';
 
@@ -19,6 +20,8 @@ export class App {
 
   constructor() {
     escucharBotonAtras();
+    // Se crea aquí para que mantenga los avisos mientras la app esté abierta.
+    inject(Recordatorios);
   }
 
   protected reintentar(): void {

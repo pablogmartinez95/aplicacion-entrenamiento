@@ -440,8 +440,30 @@ export const TEXTOS = {
     errorSesiones: 'No se pudieron cargar las sesiones.',
     reintentar: 'Reintentar',
   },
+  avisos: {
+    canalDescanso: 'Fin del descanso',
+    canalEntrenamiento: 'Entrenamiento del día',
+    descansoTitulo: 'Descanso terminado',
+    descansoTexto: 'Es hora de la siguiente serie.',
+    entrenamientoTitulo: 'Hoy toca entrenar',
+  },
   ajustes: {
     titulo: 'Ajustes',
+    avisos: 'Avisos',
+    avisoDescanso: 'Fin del descanso',
+    avisoEntrenamiento: 'Entrenamiento del día',
+    horaAviso: 'Hora del aviso',
+    sinPermiso:
+      'Las notificaciones de OpenFit están desactivadas. Permítelas en los ajustes de Android, en Aplicaciones.',
+    puedeTardar:
+      'El aviso del descanso puede llegar tarde: falta permitir "Alarmas y recordatorios".',
+    permitirAlarmas: 'Permitir alarmas',
+    explicarAlarmasTitulo: 'Un permiso más',
+    explicarAlarmas:
+      'Para que el aviso llegue justo al terminar el descanso, permite "Alarmas y recordatorios" en la pantalla que se abrirá.',
+    continuar: 'Continuar',
+    ahoraNo: 'Ahora no',
+    errorAvisos: 'No se pudo cambiar el aviso. Inténtalo de nuevo.',
     datos: 'Tus datos',
     explicacionExportar:
       'Guarda todo en un archivo. Incluye datos de salud, como tu peso, sueño y molestias: compártelo solo donde confíes.',
