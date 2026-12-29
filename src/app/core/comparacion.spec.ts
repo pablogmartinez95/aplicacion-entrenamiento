@@ -1,4 +1,4 @@
-import { buscarReferencia, sonComparables } from './comparacion';
+import { buscarReferencia, emparejarReferencia, sonComparables, ultimoEquipo } from './comparacion';
 import { ejercicio, serie, sesion } from './datos-de-prueba';
 
 const press = ejercicio();
@@ -43,5 +43,60 @@ describe('buscarReferencia', () => {
 
   it('queda vacía sin antecedentes', () => {
     expect(buscarReferencia([], press, { rutinaId: 'torso-a' })).toEqual([]);
+  });
+});
+
+describe('emparejarReferencia', () => {
+  const referencia = [serie({ kg: 50 }), serie({ kg: 55 })];
+  const resumir = (series: ReturnType<typeof serie>[]) =>
+    emparejarReferencia(series, referencia).map((f) => [
+      f.serie?.kg ?? null,
+      f.anterior?.kg ?? null,
+    ]);
+
+  it('muestra la referencia completa antes de anotar', () => {
+    expect(resumir([])).toEqual([
+      [null, 50],
+      [null, 55],
+    ]);
+  });
+
+  it('no gasta referencia en el calentamiento', () => {
+    expect(resumir([serie({ tipo: 'calentamiento', kg: 20 }), serie({ kg: 60 })])).toEqual([
+      [20, null],
+      [60, 50],
+      [null, 55],
+    ]);
+  });
+
+  it('deja sin referencia las series de más', () => {
+    expect(resumir([serie(), serie(), serie({ kg: 65 })]).at(-1)).toEqual([65, null]);
+  });
+});
+
+describe('ultimoEquipo', () => {
+  const con = (equipoId: string | null) => ejercicio({ equipoId });
+  const anteriores = [
+    sesion('2026-12-01', con('polea-1')),
+    sesion('2026-12-08', con('polea-2')),
+    { ...sesion('2026-12-10', con('polea-3')), rutinaId: 'torso-b' },
+  ];
+
+  it('toma el de la última vez en la misma rutina', () => {
+    expect(ultimoEquipo(anteriores, press, { rutinaId: 'torso-a' })).toBe('polea-2');
+  });
+
+  it('sin antecedentes en la rutina, el de cualquier otra', () => {
+    expect(ultimoEquipo(anteriores, press, { rutinaId: 'pierna' })).toBe('polea-3');
+  });
+
+  it('para un sustituto usa todo su historial', () => {
+    const opciones = { rutinaId: 'torso-a', esSustituto: true };
+
+    expect(ultimoEquipo(anteriores, press, opciones)).toBe('polea-3');
+  });
+
+  it('queda sin equipo si no hay antecedentes', () => {
+    expect(ultimoEquipo([], press, { rutinaId: 'torso-a' })).toBeNull();
   });
 });

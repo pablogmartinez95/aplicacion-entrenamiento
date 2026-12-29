@@ -117,6 +117,11 @@ No todos entrenan igual, así que la app solo sugiere subir la carga según la p
 - Cada serie nueva llega con los datos de la anterior del mismo ejercicio, salvo la nota.
 - Un ejercicio solo se puede sustituir, omitir o quitar mientras no tenga series. Solo se quitan los agregados.
 - Calentamientos y dropsets no cuentan como series hechas. Las que exceden lo previsto se cuentan aparte.
+- La referencia se muestra serie por serie, en el mismo orden; los calentamientos no ocupan lugar.
+- Al pie se ve el tiempo total de la sesión, que no se pausa.
+- Al anotar una serie nueva, en su lugar empieza el descanso: cuenta hacia atrás desde el mínimo previsto y vibra al cumplirse; sin descanso previsto, cuenta hacia arriba. El aviso con la app en segundo plano queda para la etapa 7.
+- El descanso se guarda en la serie al cumplirse o al cerrarlo, sin pasar del objetivo. No se guarda si se anota otra serie o se termina la sesión sin cerrarlo.
+- Cada ejercicio llega con el equipo de la última vez en la misma rutina o, si no hay, en cualquier otra. Un sustituto usa todo su historial.
 - Sin ninguna serie no se puede terminar, solo descartar. Descartar borra la sesión con sus series.
 - En el resumen se pueden corregir la duración y anotar rendimiento y nota.
 

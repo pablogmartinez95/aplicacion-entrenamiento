@@ -1,4 +1,5 @@
 import { mostrarCarga } from '../../core/carga';
+import { reloj } from '../../core/descanso';
 import { Esfuerzo, Serie, TipoEjercicio } from '../../core/serie';
 import { TEXTOS } from '../../textos';
 
@@ -29,6 +30,7 @@ export function resumenSerie(tipo: TipoEjercicio, serie: Serie): string {
     serie.esfuerzo ? textoEsfuerzo(serie.esfuerzo) : null,
     serie.tipo === 'normal' ? null : TEXTOS.sesion.tiposSerie[serie.tipo],
     serie.nota ?? null,
+    serie.descansoSeg == null ? null : `${TEXTOS.planificado.descanso} ${reloj(serie.descansoSeg)}`,
   ]
     .filter((parte) => parte !== null)
     .join(' · ');

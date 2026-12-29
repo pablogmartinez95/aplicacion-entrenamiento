@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { IonActionSheet } from '@ionic/angular/ion-action-sheet';
 import { IonAlert } from '@ionic/angular/ion-alert';
@@ -18,8 +18,9 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { NavController } from '@ionic/angular/nav-controller';
 import { addIcons } from 'ionicons';
 import { ellipsisVertical } from 'ionicons/icons';
+import { buscarReferencia, emparejarReferencia, ultimoEquipo } from '../../core/comparacion';
 import { Ejercicio } from '../../core/ejercicio';
-import { Serie } from '../../core/serie';
+import { Serie, Sesion } from '../../core/serie';
 import {
   duracionHasta,
   EjercicioSesion,
@@ -37,6 +38,8 @@ import { TEXTOS } from '../../textos';
 import { PedirPeso } from '../compartido/pedir-peso';
 import { SelectorEjercicio } from '../compartido/selector-ejercicio';
 import { resumenPlanificado } from '../plan/formato';
+import { BarraDescanso } from './barra-descanso';
+import { TemporizadorDescanso } from './descanso';
 import { resumenSerie } from './formato';
 import { FormularioSerie } from './formulario-serie';
 import { SelectorEquipo } from './selector-equipo';
@@ -50,6 +53,7 @@ type Ventana =
       inicial: SerieInicial;
       /** `null` si es una serie nueva. */
       anterior: SerieGuardada | null;
+      referencia: Serie | null;
     }
   /** Sin ejercicio, se agrega uno; con él, se sustituye. */
   | { tipo: 'selector'; reemplaza: EjercicioSesion | null }
@@ -59,6 +63,7 @@ type Ventana =
 @Component({
   selector: 'app-sesion',
   imports: [
+    BarraDescanso,
     FormularioSerie,
     IonActionSheet,
     IonAlert,
@@ -137,10 +142,23 @@ type Ventana =
               <p class="px-4 text-sm font-bold opacity-70">{{ textos.omitido }}</p>
             } @else {
               <ion-list>
-                @for (serie of e.series; track serie.id; let i = $index) {
-                  <ion-item button [detail]="false" (click)="editarSerie(e, serie)">
+                @for (fila of filas().get(e.id); track $index; let i = $index) {
+                  <ion-item
+                    button
+                    [detail]="false"
+                    (click)="fila.serie ? editarSerie(e, fila.serie) : anotar(e)"
+                  >
                     <span slot="start" class="w-5 opacity-60">{{ i + 1 }}</span>
-                    <ion-label class="ion-text-wrap">{{ texto(e, serie) }}</ion-label>
+                    <ion-label class="ion-text-wrap">
+                      @if (fila.serie) {
+                        {{ texto(e, fila.serie) }}
+                      } @else {
+                        <span class="opacity-50">{{ textos.pendiente }}</span>
+                      }
+                      @if (fila.anterior) {
+                        <p>{{ textos.anterior(texto(e, fila.anterior)) }}</p>
+                      }
+                    </ion-label>
                   </ion-item>
                 }
               </ion-list>
@@ -193,6 +211,7 @@ type Ventana =
                   [editando]="abierta.anterior !== null"
                   [objetivo]="abierta.ejercicio.previsto ? prevision(abierta.ejercicio) : null"
                   [escalaPrevista]="abierta.ejercicio.previsto?.esfuerzo?.escala ?? 'rir'"
+                  [referencia]="abierta.referencia && texto(abierta.ejercicio, abierta.referencia)"
                   [errorGuardar]="error()"
                   (aceptado)="guardarSerie($event)"
                   (eliminar)="eliminarSerie()"
@@ -244,12 +263,17 @@ type Ventana =
         (cancelado)="pidiendoPeso.set(false)"
       />
     </ion-content>
+
+    @if (sesion()) {
+      <app-barra-descanso [sesionId]="sesion()!.id" [inicio]="sesion()!.inicio" />
+    }
   `,
 })
 export class PantallaSesion {
   private readonly sesiones = inject(SesionesRepository);
   private readonly ejerciciosRepository = inject(EjerciciosRepository);
   private readonly navegacion = inject(NavController);
+  private readonly temporizador = inject(TemporizadorDescanso);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
 
   protected readonly textos = TEXTOS.sesion;
@@ -260,6 +284,7 @@ export class PantallaSesion {
   protected readonly sesion = signal<SesionGuardada | null | undefined>(undefined);
   private readonly ejercicios = signal<ReadonlyMap<string, Ejercicio>>(new Map());
   private readonly equipos = signal<ReadonlyMap<string, string>>(new Map());
+  private readonly anteriores = signal<Sesion[]>([]);
   protected readonly errorCarga = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly ocupado = signal(false);
@@ -273,6 +298,19 @@ export class PantallaSesion {
   protected readonly resumen = computed(() => {
     const sesion = this.sesion();
     return sesion ? resumirSesion(sesion) : null;
+  });
+  /** Por ejercicio de la sesión, sus series junto a las de la última vez. */
+  protected readonly filas = computed(() => {
+    const sesion = this.sesion();
+    return new Map(
+      (sesion?.ejercicios ?? []).map((e) => {
+        const referencia = buscarReferencia(this.anteriores(), e, {
+          rutinaId: sesion!.rutinaId,
+          esSustituto: e.sustituyeA !== null,
+        });
+        return [e.id, emparejarReferencia(e.series, referencia)];
+      }),
+    );
   });
   protected readonly mensajeTerminar = computed(() => {
     const resumen = this.resumen();
@@ -330,7 +368,11 @@ export class PantallaSesion {
 
   constructor() {
     addIcons({ ellipsisVertical });
-    void this.cargar();
+    // Carga al entrar y cada vez que se guarda un descanso.
+    effect(() => {
+      this.temporizador.guardados();
+      untracked(() => void this.cargar());
+    });
   }
 
   protected async cargar(): Promise<void> {
@@ -342,11 +384,15 @@ export class PantallaSesion {
       ]);
       // Una sesión terminada ya no se edita.
       if (sesion && sesion.duracionSeg !== null) {
+        this.temporizador.detener();
         await this.navegacion.navigateForward(['/sesion', this.id, 'resumen'], {
           replaceUrl: true,
         });
         return;
       }
+      this.anteriores.set(
+        await this.sesiones.anteriores([...new Set(sesion?.ejercicios.map((e) => e.ejercicioId))]),
+      );
       this.ejercicios.set(new Map(todos.map((e) => [e.id, e])));
       this.equipos.set(new Map(equipos.map((e) => [e.id, e.nombre])));
       this.sesion.set(sesion);
@@ -392,6 +438,11 @@ export class PantallaSesion {
       serieId: crypto.randomUUID(),
       inicial,
       anterior: null,
+      // La primera fila sin anotar, si queda alguna, es la que toca.
+      referencia:
+        this.filas()
+          .get(ejercicio.id)
+          ?.find((f) => !f.serie)?.anterior ?? null,
     });
   }
 
@@ -403,6 +454,10 @@ export class PantallaSesion {
       serieId: serie.id,
       inicial: { medida: serie.duracionSeg === null ? 'repeticiones' : 'tiempo', serie },
       anterior: serie,
+      referencia:
+        this.filas()
+          .get(ejercicio.id)
+          ?.find((f) => f.serie?.id === serie.id)?.anterior ?? null,
     });
   }
 
@@ -421,6 +476,11 @@ export class PantallaSesion {
     );
     if (guardada) {
       this.ventana.set(null);
+      // Corregir una serie no reinicia el descanso.
+      if (!anterior) {
+        const previsto = ejercicio.previsto?.descansoSeg ?? null;
+        this.temporizador.iniciar(this.id, serieId, previsto);
+      }
     }
   }
 
@@ -431,6 +491,9 @@ export class PantallaSesion {
       (await this.escribir(() => this.sesiones.eliminarSerie(abierta.serieId)))
     ) {
       this.ventana.set(null);
+      if (this.temporizador.actual()?.serieId === abierta.serieId) {
+        this.temporizador.detener();
+      }
     }
   }
 
@@ -441,11 +504,16 @@ export class PantallaSesion {
     }
     const { reemplaza } = abierta;
     this.ventana.set(null);
-    const guardado = await this.escribir(() =>
-      reemplaza
-        ? this.sesiones.actualizarEjercicio(sustituir(reemplaza, id, tipo))
-        : this.sesiones.agregarEjercicio(this.id, ejercicioNuevo(id, tipo)),
-    );
+    const guardado = await this.escribir(async () => {
+      const nuevo = reemplaza ? sustituir(reemplaza, id, tipo) : ejercicioNuevo(id, tipo);
+      nuevo.equipoId = ultimoEquipo(await this.sesiones.anteriores([id]), nuevo, {
+        rutinaId: this.sesion()!.rutinaId,
+        esSustituto: nuevo.sustituyeA !== null,
+      });
+      await (reemplaza
+        ? this.sesiones.actualizarEjercicio(nuevo)
+        : this.sesiones.agregarEjercicio(this.id, nuevo));
+    });
     if (guardado && tipo === 'corporal' && this.sesion()!.pesoCorporalKg === null) {
       this.pesoSugerido.set(await this.sesiones.ultimoPesoCorporal().catch(() => null));
       this.pidiendoPeso.set(true);
@@ -487,6 +555,7 @@ export class PantallaSesion {
     this.ocupado.set(true);
     try {
       await this.sesiones.descartar(this.id);
+      this.temporizador.detener();
       await this.navegacion.navigateBack('/tabs/hoy');
     } catch (error) {
       console.error('No se pudo descartar la sesión', error);

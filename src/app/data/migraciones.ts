@@ -147,4 +147,9 @@ export const MIGRACIONES: capSQLiteVersionUpgrade[] = [
       'CREATE INDEX serie_por_ejercicio ON serie (sesion_ejercicio_id);',
     ],
   },
+  {
+    toVersion: 5,
+    // El descanso que siguió a la serie.
+    statements: ['ALTER TABLE serie ADD COLUMN descanso_seg INTEGER;'],
+  },
 ];
