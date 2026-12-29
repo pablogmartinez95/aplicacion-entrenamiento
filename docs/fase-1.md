@@ -128,7 +128,7 @@ No todos entrenan igual, así que la app solo sugiere subir la carga según la p
 - Calentamientos y dropsets no cuentan como series hechas. Las que exceden lo previsto se cuentan aparte.
 - La referencia se muestra serie por serie, en el mismo orden; los calentamientos no ocupan lugar.
 - Al pie se ve el tiempo total de la sesión, que no se pausa.
-- Al anotar una serie nueva, en su lugar empieza el descanso: cuenta hacia atrás desde el mínimo previsto y vibra al cumplirse; sin descanso previsto, cuenta hacia arriba. El aviso con la app en segundo plano queda para la etapa 7.
+- Al anotar una serie nueva, en su lugar empieza el descanso: cuenta hacia atrás desde el mínimo previsto y vibra al cumplirse; sin descanso previsto, cuenta hacia arriba. El aviso con la app en segundo plano queda para la etapa 7b.
 - El descanso se guarda en la serie al cumplirse o al cerrarlo, sin pasar del objetivo. No se guarda si se anota otra serie o se termina la sesión sin cerrarlo.
 - Cada ejercicio llega con el equipo de la última vez en la misma rutina o, si no hay, en cualquier otra. Un sustituto usa todo su historial.
 - Sin ninguna serie no se puede terminar, solo descartar. Descartar borra la sesión con sus series.
@@ -222,6 +222,16 @@ La pantalla de importar tiene dos pestañas: **Con IA** (lo de arriba) y **Compa
 
 Un archivo JSON versionado con todos los datos, **sin API keys**. Importarlo reemplaza los datos actuales: la app pide confirmación y antes guarda una copia automática.
 
+```json
+{ "formato": "openfit.datos", "version": 1, "esquema": 6, "fecha": "2026-12-29T18:00:00.000Z", "tablas": {} }
+```
+
+- `tablas` lleva las filas de todas las tablas tal como están en SQLite, y `esquema` es la última migración.
+- Se rechaza una copia de un esquema más nuevo. Una anterior se acepta y las columnas que le falten toman su valor por defecto; una migración que no sea solo agregar columnas o tablas tiene que convertirlas.
+- El archivo se valida entero antes de tocar nada, y el reemplazo es una sola transacción: o se aplica todo o nada.
+- Exportar abre el menú de compartir; en el navegador, descarga el archivo. Incluye datos de salud y la app lo avisa.
+- La copia automática queda dentro de la app, solo la última, y se restaura desde Ajustes. Se pierde al desinstalar.
+
 ## 7. Orden de construcción
 
 1. Proyecto base (lo crea el usuario); después, navegación y SQLite con migraciones.
@@ -230,7 +240,7 @@ Un archivo JSON versionado con todos los datos, **sin API keys**. Importarlo ree
 4. En tres partes: **4a** registrar la sesión, **4b** referencia anterior y temporizador, y **4c** récords e historial por ejercicio. **Desde la 4a ya se puede usar para entrenar.**
 5. En dos partes: **5a** registro diario y **5b** progreso, con los gráficos de peso corporal y de cada ejercicio.
 6. Importar plan por copiar/pegar.
-7. Exportar e importar, avisos y sugerencias de carga.
+7. En tres partes: **7a** exportar e importar, **7b** avisos y **7c** sugerencias de carga.
 
 Al crear el repositorio git hay que excluir la carpeta `privado/` en `.gitignore`.
 
