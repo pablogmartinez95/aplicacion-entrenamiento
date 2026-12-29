@@ -136,7 +136,10 @@ export class FormularioEjercicio implements OnInit {
   /** `null` para crear uno nuevo. */
   readonly ejercicio = input.required<Ejercicio | null>();
   readonly existentes = input.required<Ejercicio[]>();
-  readonly cambiado = output<void>();
+  /** Datos propuestos para un ejercicio nuevo. */
+  readonly inicial = input<{ nombre: string; tipo?: TipoEjercicio; grupo?: GrupoMuscular }>();
+  /** Con el id del ejercicio guardado o eliminado. */
+  readonly cambiado = output<string>();
   readonly cerrar = output<void>();
 
   protected readonly nombre = signal('');
@@ -157,6 +160,11 @@ export class FormularioEjercicio implements OnInit {
       this.nombre.set(ejercicio.nombre);
       this.tipo.set(ejercicio.tipo);
       this.grupo.set(ejercicio.grupo);
+    } else {
+      const inicial = this.inicial();
+      this.nombre.set(inicial?.nombre ?? '');
+      this.tipo.set(inicial?.tipo ?? this.tipo());
+      this.grupo.set(inicial?.grupo ?? this.grupo());
     }
   }
 
@@ -178,18 +186,21 @@ export class FormularioEjercicio implements OnInit {
   }
 
   private async eliminar(): Promise<void> {
-    await this.escribir(() => this.repositorio.archivar(this.ejercicio()!.id));
+    const { id } = this.ejercicio()!;
+    await this.escribir(async () => {
+      await this.repositorio.archivar(id);
+      return id;
+    });
   }
 
   /** Evita que un doble toque guarde dos veces. */
-  private async escribir(operacion: () => Promise<void>): Promise<void> {
+  private async escribir(operacion: () => Promise<string>): Promise<void> {
     if (this.ocupado()) {
       return;
     }
     this.ocupado.set(true);
     try {
-      await operacion();
-      this.cambiado.emit();
+      this.cambiado.emit(await operacion());
     } catch (error) {
       console.error('No se pudo guardar el ejercicio', error);
       this.error.set('guardar');

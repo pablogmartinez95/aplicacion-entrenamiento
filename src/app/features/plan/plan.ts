@@ -2,6 +2,7 @@ import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonBadge } from '@ionic/angular/ion-badge';
 import { IonButton } from '@ionic/angular/ion-button';
+import { IonButtons } from '@ionic/angular/ion-buttons';
 import { IonContent } from '@ionic/angular/ion-content';
 import { IonFab } from '@ionic/angular/ion-fab';
 import { IonFabButton } from '@ionic/angular/ion-fab-button';
@@ -23,6 +24,7 @@ import { TEXTOS } from '../../textos';
   imports: [
     IonBadge,
     IonButton,
+    IonButtons,
     IonContent,
     IonFab,
     IonFabButton,
@@ -41,6 +43,9 @@ import { TEXTOS } from '../../textos';
     <ion-header>
       <ion-toolbar>
         <ion-title>{{ textos.titulo }}</ion-title>
+        <ion-buttons slot="end">
+          <ion-button routerLink="/plan/importar">{{ textos.importar }}</ion-button>
+        </ion-buttons>
       </ion-toolbar>
     </ion-header>
 

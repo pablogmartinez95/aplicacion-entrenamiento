@@ -160,7 +160,7 @@ Cada serie se guarda al registrarla, no al terminar la sesión.
 
 ## 5. Importar un plan por copiar/pegar
 
-1. La app genera un prompt con el perfil (sin nombre ni apellido), el catálogo y el formato pedido. Avisa si incluye datos de salud.
+1. La app genera un prompt con el perfil (sin nombre ni apellido), el catálogo y el formato pedido. Avisa si incluye datos de salud. Hasta que exista el perfil, los datos salen de un formulario corto, opcional y que no se guarda.
 2. El usuario lo lleva a su chat y pega la respuesta en la app.
 3. La app extrae el JSON aunque venga con texto alrededor, lo valida y asocia los ejercicios al catálogo. Si alguno no coincide, el usuario lo resuelve.
 4. Muestra una vista previa; el usuario acepta o rechaza.
@@ -198,7 +198,25 @@ Formato (versión 1):
 
 Los rangos se escriben como `[mínimo, máximo]`. Los ejercicios por tiempo usan `duracionSeg` en lugar de `repeticiones`; también se admiten `rpe` y `porLado`.
 
+Al leer la respuesta:
+
+- Importar crea siempre un plan nuevo e inactivo; después se puede activar o editar.
+- Si hay varios planes en el texto, vale el último.
+- No se corrige ni descarta nada en silencio: se muestran todos los errores y se pueden copiar para el chat. Solo se admiten un número suelto como rango `[n, n]`, el día con tildes o mayúsculas y `null` en lo opcional.
+- Cada ejercicio se asocia por id o por nombre exacto (sin tildes ni mayúsculas). Los demás los resuelve el usuario, eligiendo uno o creando uno propio, y sin eso no se puede aceptar.
+- Rechazar no guarda el plan; los ejercicios propios ya creados se conservan.
+
 `progresion` es opcional en el plan y en cada ejercicio, que puede cambiar la del plan. Sus tipos son `ninguna`, `repeticiones-rir`, `repeticiones` y `semanal`; este último lleva los kg, por ejemplo `{ "tipo": "semanal", "incrementoKg": 2.5 }`.
+
+### Compartir un plan o una rutina
+
+La pantalla de importar tiene dos pestañas: **Con IA** (lo de arriba) y **Compartir**.
+
+- Se genera un código `PLAN-…` o `RUTINA-…` que se copia y se envía por cualquier chat. No hay servidor: el código lleva todo adentro (el mismo formato, comprimido) y una verificación contra cortes y errores, así que es largo.
+- Lleva el nombre, tipo y grupo de los ejercicios propios que use. Quien lo recibe los resuelve como en la importación, con esos datos ya puestos.
+- No incluye historial, pesos ni datos personales.
+- Un código de rutina se agrega a un plan propio, con la progresión y el ciclo de ese plan, o crea un plan nuevo sin ciclo. En un plan ya activado, eso crea una versión nueva.
+- Un plan incompleto no se puede compartir.
 
 ## 6. Exportar e importar datos
 

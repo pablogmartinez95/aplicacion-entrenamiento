@@ -15,8 +15,8 @@ export abstract class EjerciciosRepository {
   abstract listar(): Promise<Ejercicio[]>;
   /** Incluye los eliminados, que un plan puede seguir usando. */
   abstract listarTodos(): Promise<Ejercicio[]>;
-  /** Crea un ejercicio propio, o actualiza el que tenga ese `id`. */
-  abstract guardar(datos: DatosEjercicio): Promise<void>;
+  /** Crea un ejercicio propio, o actualiza el que tenga ese `id`. Devuelve su id. */
+  abstract guardar(datos: DatosEjercicio): Promise<string>;
   /** Elimina un ejercicio propio de las listas, sin borrarlo del historial. */
   abstract archivar(id: string): Promise<void>;
   abstract sincronizarCatalogo(): Promise<void>;
@@ -41,13 +41,15 @@ export class SqliteEjerciciosRepository extends EjerciciosRepository {
     return filas.map((fila) => ({ ...fila, propio: fila.propio === 1 }));
   }
 
-  override guardar({ id, nombre, tipo, grupo }: DatosEjercicio): Promise<void> {
-    return this.escribir(
+  override async guardar({ id, nombre, tipo, grupo }: DatosEjercicio): Promise<string> {
+    const ejercicioId = id ?? crypto.randomUUID();
+    await this.escribir(
       `INSERT INTO ejercicio (id, nombre, tipo, grupo, propio) VALUES (?, ?, ?, ?, 1)
        ON CONFLICT(id) DO UPDATE SET nombre = excluded.nombre, tipo = excluded.tipo, grupo = excluded.grupo
        WHERE propio = 1`,
-      [id ?? crypto.randomUUID(), limpiarNombre(nombre), tipo, grupo],
+      [ejercicioId, limpiarNombre(nombre), tipo, grupo],
     );
+    return ejercicioId;
   }
 
   override archivar(id: string): Promise<void> {
