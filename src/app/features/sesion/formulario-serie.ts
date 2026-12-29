@@ -63,6 +63,9 @@ const RPE = [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
         @if (objetivo(); as previsto) {
           <p class="text-sm opacity-70">{{ textos.objetivo }}: {{ previsto }}</p>
         }
+        @if (referencia(); as anterior) {
+          <p class="text-sm opacity-70">{{ textos.anterior(anterior) }}</p>
+        }
       </div>
       @if (error() ?? errorGuardar(); as mensaje) {
         <p class="px-4 pt-3 text-sm text-(--ion-color-danger)" role="alert">{{ mensaje }}</p>
@@ -235,6 +238,8 @@ export class FormularioSerie implements OnInit {
   readonly cardio = input(false);
   readonly editando = input(false);
   readonly objetivo = input<string | null>(null);
+  /** La serie que ocupaba este lugar la última vez. */
+  readonly referencia = input<string | null>(null);
   /** Escala de esfuerzo que pide el plan. */
   readonly escalaPrevista = input<EscalaEsfuerzo>('rir');
   readonly errorGuardar = input<string | null>(null);

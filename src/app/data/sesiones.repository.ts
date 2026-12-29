@@ -1,7 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { limpiarNombre, normalizarNombre } from '../core/ejercicio';
 import { EjercicioPlanificado, EscalaEsfuerzo } from '../core/plan';
-import { Esfuerzo, TipoEjercicio, TipoSerie } from '../core/serie';
+import { Esfuerzo, Sesion, TipoEjercicio, TipoSerie } from '../core/serie';
 import { EjercicioSesion, SerieGuardada, SesionGuardada } from '../core/sesion';
 import { Progresion } from '../core/sugerencia';
 import { BaseDatos, Sentencia, ValorSql } from './base-datos';
@@ -20,6 +20,8 @@ export abstract class SesionesRepository {
 
   abstract obtener(id: string): Promise<SesionGuardada | null>;
   abstract enCurso(): Promise<SesionGuardada | null>;
+  /** Sesiones terminadas con alguno de esos ejercicios, de la más reciente a la más antigua. */
+  abstract anteriores(ejercicioIds: string[]): Promise<Sesion[]>;
   /** Claves de las rutinas con una sesión terminada en esa fecha. */
   abstract rutinasHechas(fecha: string): Promise<string[]>;
   /** Falla si ya hay otra en curso. */
@@ -27,6 +29,7 @@ export abstract class SesionesRepository {
   /** Agrega la serie, o la corrige si ya existe. */
   abstract guardarSerie(ejercicioSesionId: string, serie: SerieGuardada): Promise<void>;
   abstract eliminarSerie(id: string): Promise<void>;
+  abstract anotarDescanso(serieId: string, segundos: number): Promise<void>;
   abstract agregarEjercicio(sesionId: string, ejercicio: EjercicioSesion): Promise<void>;
   /** Ejercicio, equipo, sustitución y omisión; solo si todavía no tiene series. */
   abstract actualizarEjercicio(ejercicio: EjercicioSesion): Promise<void>;
@@ -99,7 +102,12 @@ interface FilaSerie {
   esfuerzo_escala: EscalaGuardada | null;
   esfuerzo: number | null;
   nota: string | null;
+  descanso_seg: number | null;
 }
+
+type FilaAnterior = FilaSerie &
+  Pick<FilaEjercicio, 'ejercicio_id' | 'tipo_ejercicio' | 'equipo_id'> &
+  Pick<FilaSesion, 'fecha' | 'rutina_clave'> & { sesion_id: string };
 
 /** El ejercicio todavía no tiene series. */
 const SIN_SERIES =
@@ -115,6 +123,46 @@ export class SqliteSesionesRepository extends SesionesRepository {
 
   override enCurso(): Promise<SesionGuardada | null> {
     return this.buscar('duracion_seg IS NULL', []);
+  }
+
+  override async anteriores(ejercicioIds: string[]): Promise<Sesion[]> {
+    if (ejercicioIds.length === 0) {
+      return [];
+    }
+    const filas = await this.baseDatos.consultar<FilaAnterior>(
+      `SELECT s.*, e.ejercicio_id, e.tipo_ejercicio, e.equipo_id,
+              x.id AS sesion_id, x.fecha, x.rutina_clave
+       FROM serie s
+       JOIN sesion_ejercicio e ON e.id = s.sesion_ejercicio_id
+       JOIN sesion x ON x.id = e.sesion_id
+       WHERE x.duracion_seg IS NOT NULL
+         AND e.ejercicio_id IN (${ejercicioIds.map(() => '?').join(', ')})
+       ORDER BY x.inicio DESC, e.orden, s.orden`,
+      ejercicioIds,
+    );
+    const sesiones = new Map<string, Sesion>();
+    for (const fila of filas) {
+      let sesion = sesiones.get(fila.sesion_id);
+      if (!sesion) {
+        sesion = { rutinaId: fila.rutina_clave, fecha: fila.fecha, ejercicios: [] };
+        sesiones.set(fila.sesion_id, sesion);
+      }
+      // Un ejercicio repetido en la sesión se junta: son series del mismo contexto.
+      let ejercicio = sesion.ejercicios.find(
+        (e) => e.ejercicioId === fila.ejercicio_id && e.equipoId === fila.equipo_id,
+      );
+      if (!ejercicio) {
+        ejercicio = {
+          ejercicioId: fila.ejercicio_id,
+          tipoEjercicio: fila.tipo_ejercicio,
+          equipoId: fila.equipo_id,
+          series: [],
+        };
+        sesion.ejercicios.push(ejercicio);
+      }
+      ejercicio.series.push(aSerie(fila));
+    }
+    return [...sesiones.values()];
   }
 
   override async rutinasHechas(fecha: string): Promise<string[]> {
@@ -183,6 +231,12 @@ export class SqliteSesionesRepository extends SesionesRepository {
 
   override eliminarSerie(id: string): Promise<void> {
     return this.escribir([{ sql: 'DELETE FROM serie WHERE id = ?', valores: [id] }]);
+  }
+
+  override anotarDescanso(serieId: string, segundos: number): Promise<void> {
+    return this.escribir([
+      { sql: 'UPDATE serie SET descanso_seg = ?2 WHERE id = ?1', valores: [serieId, segundos] },
+    ]);
   }
 
   override agregarEjercicio(sesionId: string, ejercicio: EjercicioSesion): Promise<void> {
@@ -435,5 +489,6 @@ function aSerie(fila: FilaSerie): SerieGuardada {
     distanciaM: fila.distancia_m,
     esfuerzo: aEsfuerzo(fila.esfuerzo_escala, fila.esfuerzo),
     ...(fila.nota === null ? {} : { nota: fila.nota }),
+    ...(fila.descanso_seg == null ? {} : { descansoSeg: fila.descanso_seg }),
   };
 }

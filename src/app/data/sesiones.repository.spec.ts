@@ -68,6 +68,15 @@ describe('SqliteSesionesRepository', () => {
     expect(lote()[0].valores).toContain('mas-de-2');
   });
 
+  it('anota el descanso de una serie', async () => {
+    const { repositorio, lote } = crear();
+
+    await repositorio.anotarDescanso('s', 90);
+
+    expect(parametrosCompletos(lote())).toBe(true);
+    expect(lote()[0].valores).toEqual(['s', 90]);
+  });
+
   it('borra las series y los ejercicios antes que la sesión', async () => {
     const { repositorio, tablas } = crear();
 
@@ -78,6 +87,41 @@ describe('SqliteSesionesRepository', () => {
       'DELETE FROM sesion_ejercicio',
       'DELETE FROM sesion',
     ]);
+  });
+
+  it('agrupa las series anteriores por sesión y ejercicio', async () => {
+    const { repositorio, baseDatos } = crear();
+    const fila = (sesion_id: string, fecha: string, kg: number) => ({
+      sesion_id,
+      fecha,
+      rutina_clave: 'a',
+      ejercicio_id: 'press-banca-barra',
+      tipo_ejercicio: 'barra',
+      equipo_id: null,
+      tipo: 'normal',
+      kg,
+      esfuerzo_escala: null,
+      nota: null,
+    });
+    baseDatos.consultar.mockResolvedValueOnce([
+      fila('2', '2026-01-12', 60),
+      fila('2', '2026-01-12', 62.5),
+      fila('1', '2026-01-05', 55),
+    ]);
+
+    const anteriores = await repositorio.anteriores(['press-banca-barra']);
+
+    expect(anteriores.map((s) => s.ejercicios.map((e) => e.series.map((x) => x.kg)))).toEqual([
+      [[60, 62.5]],
+      [[55]],
+    ]);
+  });
+
+  it('no consulta el historial sin ejercicios', async () => {
+    const { repositorio, baseDatos } = crear();
+
+    expect(await repositorio.anteriores([])).toEqual([]);
+    expect(baseDatos.consultar).not.toHaveBeenCalled();
   });
 
   it('reconstruye la sesión desde las filas', async () => {

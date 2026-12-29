@@ -43,6 +43,8 @@ export const TEXTOS = {
     confirmarEliminarSerie: '¿Eliminar esta serie?',
     eliminar: 'Eliminar',
     objetivo: 'Previsto',
+    anterior: (serie: string) => `Anterior: ${serie}`,
+    pendiente: 'Sin anotar',
     agregado: 'Agregado en esta sesión',
     sustituyeA: (nombre: string) => `Sustituye a ${nombre}`,
     omitido: 'Omitido',
@@ -102,6 +104,13 @@ export const TEXTOS = {
       kg: 'Indica los kg.',
       distancia: 'Revisa la distancia.',
     },
+  },
+  descanso: {
+    titulo: 'Descanso',
+    previsto: (rango: string) => `Descanso · previsto ${rango} s`,
+    sesion: 'Tiempo de sesión',
+    sumar: '+15 s',
+    cerrar: 'Cerrar',
   },
   resumen: {
     titulo: 'Resumen',

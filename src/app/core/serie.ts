@@ -17,6 +17,8 @@ export interface Serie {
   distanciaM?: number | null;
   esfuerzo: Esfuerzo | null;
   nota?: string;
+  /** El descanso que siguió a la serie; sin dato si no se llegó a medir. */
+  descansoSeg?: number | null;
 }
 
 export interface EjercicioRealizado {

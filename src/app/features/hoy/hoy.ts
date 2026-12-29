@@ -13,6 +13,7 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { NavController } from '@ionic/angular/nav-controller';
 import { addIcons } from 'ionicons';
 import { settingsOutline } from 'ionicons/icons';
+import { ultimoEquipo } from '../../core/comparacion';
 import { Ejercicio } from '../../core/ejercicio';
 import { diaDeLaSemana, fechaLocal } from '../../core/fecha';
 import { planEnFecha, Rutina } from '../../core/plan';
@@ -266,6 +267,14 @@ export class Hoy {
         pesoCorporalKg,
         tipoDe: (id) => this.ejercicios().get(id)!.tipo,
       });
+      // Cada ejercicio llega con el equipo de la última vez.
+      const anteriores = await this.sesiones.anteriores([
+        ...new Set(sesion.ejercicios.map((e) => e.ejercicioId)),
+      ]);
+      sesion.ejercicios = sesion.ejercicios.map((e) => ({
+        ...e,
+        equipoId: ultimoEquipo(anteriores, e, { rutinaId: sesion.rutinaId }),
+      }));
       await this.sesiones.iniciar(sesion);
       this.verOtras.set(false);
       this.abrir(sesion.id);
