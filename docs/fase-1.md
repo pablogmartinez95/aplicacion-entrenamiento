@@ -28,6 +28,8 @@ Rápido y opcional; cualquier campo puede quedar vacío:
 - energía, hambre y estrés (1 a 10);
 - molestias.
 
+Se abre desde Hoy, también sin plan activo. Se puede completar o corregir cualquier día pasado, no uno futuro. El peso es mayor que 0 y las horas de sueño van de 0 a 24. Guardar todo vacío borra el registro del día. Corregir un peso no cambia las sesiones ya hechas.
+
 ## 2. Cómo se registra la carga
 
 La carga se anota como **total en kg**. Cada ejercicio tiene un tipo, que indica con qué se hace:
@@ -201,7 +203,7 @@ Un archivo JSON versionado con todos los datos, **sin API keys**. Importarlo ree
 2. Reglas de `core` con sus pruebas.
 3. En tres partes: **3a** catálogo de ejercicios, **3b** plan manual y **3c** perfil.
 4. En tres partes: **4a** registrar la sesión, **4b** referencia anterior y temporizador, y **4c** récords e historial por ejercicio. **Desde la 4a ya se puede usar para entrenar.**
-5. Registro diario y progreso.
+5. En dos partes: **5a** registro diario y **5b** progreso, con los gráficos de peso corporal y de cada ejercicio.
 6. Importar plan por copiar/pegar.
 7. Exportar e importar, avisos y sugerencias de carga.
 
