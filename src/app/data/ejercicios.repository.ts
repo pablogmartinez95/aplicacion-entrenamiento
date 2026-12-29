@@ -1,6 +1,6 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { Ejercicio, limpiarNombre } from '../core/ejercicio';
-import { BaseDatos, Sentencia } from './base-datos';
+import { BaseDatos, Sentencia, ValorSql } from './base-datos';
 import { CATALOGO, VERSION_CATALOGO } from './catalogo';
 
 const CLAVE_VERSION = 'version_catalogo';
@@ -8,6 +8,9 @@ const CLAVE_VERSION = 'version_catalogo';
 export type DatosEjercicio = Pick<Ejercicio, 'nombre' | 'tipo' | 'grupo'> & { id?: string };
 
 export abstract class EjerciciosRepository {
+  /** Cambia al guardar o eliminar, para que las pantallas abiertas vuelvan a leer. */
+  readonly cambios = signal(0);
+
   /** Catálogo y propios, sin los eliminados. */
   abstract listar(): Promise<Ejercicio[]>;
   /** Incluye los eliminados, que un plan puede seguir usando. */
@@ -39,7 +42,7 @@ export class SqliteEjerciciosRepository extends EjerciciosRepository {
   }
 
   override guardar({ id, nombre, tipo, grupo }: DatosEjercicio): Promise<void> {
-    return this.baseDatos.ejecutar(
+    return this.escribir(
       `INSERT INTO ejercicio (id, nombre, tipo, grupo, propio) VALUES (?, ?, ?, ?, 1)
        ON CONFLICT(id) DO UPDATE SET nombre = excluded.nombre, tipo = excluded.tipo, grupo = excluded.grupo
        WHERE propio = 1`,
@@ -48,10 +51,12 @@ export class SqliteEjerciciosRepository extends EjerciciosRepository {
   }
 
   override archivar(id: string): Promise<void> {
-    return this.baseDatos.ejecutar(
-      'UPDATE ejercicio SET archivado = 1 WHERE id = ? AND propio = 1',
-      [id],
-    );
+    return this.escribir('UPDATE ejercicio SET archivado = 1 WHERE id = ? AND propio = 1', [id]);
+  }
+
+  private async escribir(sql: string, valores: ValorSql[]): Promise<void> {
+    await this.baseDatos.ejecutar(sql, valores);
+    this.cambios.update((n) => n + 1);
   }
 
   override async sincronizarCatalogo(): Promise<void> {

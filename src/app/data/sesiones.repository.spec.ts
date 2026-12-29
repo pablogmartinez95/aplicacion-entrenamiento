@@ -94,7 +94,9 @@ describe('SqliteSesionesRepository', () => {
     const fila = (sesion_id: string, fecha: string, kg: number) => ({
       sesion_id,
       fecha,
+      inicio: `${fecha}T18:00:00.000Z`,
       rutina_clave: 'a',
+      rutina_nombre: 'Torso',
       ejercicio_id: 'press-banca-barra',
       tipo_ejercicio: 'barra',
       equipo_id: null,
@@ -115,6 +117,11 @@ describe('SqliteSesionesRepository', () => {
       [[60, 62.5]],
       [[55]],
     ]);
+    expect(anteriores[0]).toMatchObject({
+      id: '2',
+      inicio: '2026-01-12T18:00:00.000Z',
+      rutinaNombre: 'Torso',
+    });
   });
 
   it('no consulta el historial sin ejercicios', async () => {
