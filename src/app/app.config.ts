@@ -13,6 +13,7 @@ import { AjustesRepository, SqliteAjustesRepository } from './data/ajustes.repos
 import { BaseDatos } from './data/base-datos';
 import { CopiasRepository, SqliteCopiasRepository } from './data/copias.repository';
 import { EjerciciosRepository, SqliteEjerciciosRepository } from './data/ejercicios.repository';
+import { PerfilRepository, SqlitePerfilRepository } from './data/perfil.repository';
 import { PlanesRepository, SqlitePlanesRepository } from './data/planes.repository';
 import { RegistrosRepository, SqliteRegistrosRepository } from './data/registros.repository';
 import { SesionesRepository, SqliteSesionesRepository } from './data/sesiones.repository';
@@ -27,6 +28,7 @@ export const appConfig: ApplicationConfig = {
     provideIonicAngular({ backButtonText: TEXTOS.app.atras }),
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     { provide: BaseDatos, useClass: SqliteBaseDatos },
+    { provide: PerfilRepository, useClass: SqlitePerfilRepository },
     { provide: EjerciciosRepository, useClass: SqliteEjerciciosRepository },
     { provide: PlanesRepository, useClass: SqlitePlanesRepository },
     { provide: SesionesRepository, useClass: SqliteSesionesRepository },

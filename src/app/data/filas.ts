@@ -16,6 +16,15 @@ export function aRango(minimo: number | null, maximo: number | null): Rango | nu
   return minimo === null || maximo === null ? null : [minimo, maximo];
 }
 
+/** Anota el peso del día sin tocar el resto del registro. */
+export function sentenciaPeso(fecha: string, kg: number): Sentencia {
+  return {
+    sql: `INSERT INTO registro_diario (fecha, peso_kg) VALUES (?, ?)
+          ON CONFLICT(fecha) DO UPDATE SET peso_kg = excluded.peso_kg`,
+    valores: [fecha, kg],
+  };
+}
+
 /** La tabla y las columnas salen del código; solo los valores vienen del usuario. */
 export function insertar(tabla: string, fila: Record<string, ValorSql>): Sentencia {
   const columnas = Object.keys(fila);

@@ -8,16 +8,25 @@ La app empieza de cero: no importa historiales anteriores.
 
 | Pantalla | Contenido |
 |---|---|
-| Alta | Perfil por pasos; comprueba la mayoría de edad |
+| Alta | [Perfil](#perfil) por pasos; comprueba la mayoría de edad |
 | Hoy | Rutina del día, semana del ciclo y registro diario; permite elegir otra rutina |
 | Sesión | Ejercicios y series con la referencia anterior al lado, temporizador, y opciones para sustituir, omitir o agregar |
 | Resumen de sesión | Duración, series hechas y previstas, récords, rendimiento (1 a 10) y nota |
 | Plan | Ver, crear, editar, importar, activar y consultar versiones |
 | Ejercicios | Catálogo, ejercicios propios y detalle con historial total y por rutina |
 | Progreso | Peso corporal con promedio semanal e historial de sesiones |
-| Ajustes | Avisos, incrementos, exportar e importar |
+| Ajustes | Perfil, avisos, incrementos, exportar e importar |
 
 El catálogo incluye ejercicios de calistenia (dominadas, fondos, flexiones, etc.). Se registran como cualquier otro: con peso corporal, lastre o asistencia, por repeticiones o por tiempo.
+
+### Perfil
+
+- El alta tiene cuatro pasos: sobre ti (nombre, apellido y fecha de nacimiento), cuerpo y objetivo (altura, peso y objetivo), entrenamiento (nivel, experiencia, días, minutos, equipamiento y otras actividades) y salud (lesiones y condiciones médicas).
+- Solo la fecha de nacimiento es obligatoria. Con menos de 18 años no se puede seguir.
+- No se guarda nada hasta terminar. Mientras no haya perfil, la app solo muestra el alta, también a quien ya la usaba; sus datos no cambian.
+- El peso del alta se anota en el registro diario de hoy; no forma parte del perfil.
+- Se edita desde Ajustes.
+- Los gustos de alimentación y las alergias se piden en la fase 2.
 
 ### Registro diario
 
@@ -170,7 +179,7 @@ Cada serie se guarda al registrarla, no al terminar la sesión.
 
 ## 5. Importar un plan por copiar/pegar
 
-1. La app genera un prompt con el perfil (sin nombre ni apellido), el catálogo y el formato pedido. Avisa si incluye datos de salud. Hasta que exista el perfil, los datos salen de un formulario corto, opcional y que no se guarda.
+1. La app genera un prompt con el perfil (sin nombre, apellido ni fecha de nacimiento: solo la edad), el catálogo y el formato pedido. Avisa si incluye datos de salud. Antes de copiarlo, un formulario muestra esos datos con el último peso anotado; lo que se cambie ahí vale solo para ese prompt.
 2. El usuario lo lleva a su chat y pega la respuesta en la app.
 3. La app extrae el JSON aunque venga con texto alrededor, lo valida y asocia los ejercicios al catálogo. Si alguno no coincide, el usuario lo resuelve.
 4. Muestra una vista previa; el usuario acepta o rechaza.
@@ -233,7 +242,7 @@ La pantalla de importar tiene dos pestañas: **Con IA** (lo de arriba) y **Compa
 Un archivo JSON versionado con todos los datos, **sin API keys**. Importarlo reemplaza los datos actuales: la app pide confirmación y antes guarda una copia automática.
 
 ```json
-{ "formato": "openfit.datos", "version": 1, "esquema": 6, "fecha": "2026-12-29T18:00:00.000Z", "tablas": {} }
+{ "formato": "openfit.datos", "version": 1, "esquema": 7, "fecha": "2026-12-29T18:00:00.000Z", "tablas": {} }
 ```
 
 - `tablas` lleva las filas de todas las tablas tal como están en SQLite, y `esquema` es la última migración.

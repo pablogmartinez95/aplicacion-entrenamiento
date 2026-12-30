@@ -163,4 +163,26 @@ export const MIGRACIONES: capSQLiteVersionUpgrade[] = [
       'ALTER TABLE registro_diario ADD COLUMN molestias TEXT;',
     ],
   },
+  {
+    toVersion: 7,
+    // Una sola fila: la app es de una persona.
+    statements: [
+      `CREATE TABLE perfil (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        fecha_nacimiento TEXT NOT NULL,
+        nombre TEXT,
+        apellido TEXT,
+        altura_cm REAL,
+        objetivo TEXT,
+        nivel TEXT,
+        experiencia TEXT,
+        dias INTEGER,
+        minutos INTEGER,
+        equipamiento TEXT,
+        actividades TEXT,
+        lesiones TEXT,
+        condiciones TEXT
+      );`,
+    ],
+  },
 ];

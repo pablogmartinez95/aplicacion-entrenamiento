@@ -27,10 +27,13 @@ import {
   resolverPendientes,
 } from '../../ai/plan-importado';
 import { Compartido } from '../../ai/plan-compartido';
-import { crearPrompt, DatosPrompt } from '../../ai/prompt-plan';
+import { crearPrompt, datosDePerfil, DatosPrompt } from '../../ai/prompt-plan';
 import { Ejercicio } from '../../core/ejercicio';
+import { fechaLocal } from '../../core/fecha';
 import { EjerciciosRepository } from '../../data/ejercicios.repository';
+import { PerfilRepository } from '../../data/perfil.repository';
 import { PlanesRepository, ResumenPlan } from '../../data/planes.repository';
+import { SesionesRepository } from '../../data/sesiones.repository';
 import { copiar } from '../../platform/portapapeles';
 import { TEXTOS } from '../../textos';
 import { SelectorEjercicio } from '../compartido/selector-ejercicio';
@@ -180,8 +183,7 @@ interface Resolucion {
             <ion-item>
               <ion-input
                 labelPlacement="stacked"
-                [type]="campo.tipo"
-                [inputmode]="campo.tipo === 'number' ? 'numeric' : 'text'"
+                [inputmode]="campo.teclado ?? 'text'"
                 [autocapitalize]="'sentences'"
                 [label]="textos.campos[campo.clave]"
                 [value]="datos()[campo.clave]"
@@ -192,7 +194,7 @@ interface Resolucion {
         </ion-list>
 
         <div class="flex flex-col gap-2 p-4">
-          @if (datos().lesiones.trim()) {
+          @if (conDatosDeSalud()) {
             <p class="text-sm font-bold">{{ textos.avisoSalud }}</p>
           }
           <ion-button expand="block" (click)="copiarPrompt()">{{ textos.copiar }}</ion-button>
@@ -280,16 +282,27 @@ interface Resolucion {
 export class ImportarPlan {
   private readonly planes = inject(PlanesRepository);
   private readonly repositorio = inject(EjerciciosRepository);
+  private readonly perfiles = inject(PerfilRepository);
+  private readonly sesiones = inject(SesionesRepository);
   private readonly navegacion = inject(NavController);
   protected readonly textos = TEXTOS.importar;
 
-  protected readonly campos: readonly { clave: keyof DatosPrompt; tipo: 'text' | 'number' }[] = [
-    { clave: 'objetivo', tipo: 'text' },
-    { clave: 'dias', tipo: 'number' },
-    { clave: 'minutos', tipo: 'number' },
-    { clave: 'experiencia', tipo: 'text' },
-    { clave: 'equipamiento', tipo: 'text' },
-    { clave: 'lesiones', tipo: 'text' },
+  protected readonly campos: readonly {
+    clave: keyof DatosPrompt;
+    teclado?: 'numeric' | 'decimal';
+  }[] = [
+    { clave: 'edad', teclado: 'numeric' },
+    { clave: 'altura', teclado: 'decimal' },
+    { clave: 'peso', teclado: 'decimal' },
+    { clave: 'objetivo' },
+    { clave: 'nivel' },
+    { clave: 'experiencia' },
+    { clave: 'dias', teclado: 'numeric' },
+    { clave: 'minutos', teclado: 'numeric' },
+    { clave: 'equipamiento' },
+    { clave: 'actividades' },
+    { clave: 'lesiones' },
+    { clave: 'condiciones' },
   ];
 
   protected readonly pestana = signal<'ia' | 'codigo'>('ia');
@@ -300,13 +313,10 @@ export class ImportarPlan {
   protected readonly destino = signal<string | null>(null);
   private propios: Compartido['propios'] = new Map();
 
-  protected readonly datos = signal<DatosPrompt>({
-    objetivo: '',
-    dias: '',
-    minutos: '',
-    experiencia: '',
-    equipamiento: '',
-    lesiones: '',
+  protected readonly datos = signal<DatosPrompt>(datosDePerfil(null, null, fechaLocal()));
+  protected readonly conDatosDeSalud = computed(() => {
+    const { altura, peso, lesiones, condiciones } = this.datos();
+    return [altura, peso, lesiones, condiciones].some((dato) => dato.trim() !== '');
   });
   /** Los que se pueden elegir; `null` mientras carga. */
   protected readonly ejercicios = signal<Ejercicio[] | null>(null);
@@ -340,7 +350,21 @@ export class ImportarPlan {
   ];
 
   constructor() {
-    void this.cargar();
+    // El formulario se muestra cuando ya tiene los datos, para no pisar lo que se escriba.
+    void this.rellenar().then(() => this.cargar());
+  }
+
+  private async rellenar(): Promise<void> {
+    try {
+      const [perfil, peso] = await Promise.all([
+        this.perfiles.obtener(),
+        this.sesiones.ultimoPesoCorporal(),
+      ]);
+      this.datos.set(datosDePerfil(perfil, peso, fechaLocal()));
+    } catch (error) {
+      // En blanco también sirve.
+      console.error('No se pudo cargar el perfil', error);
+    }
   }
 
   protected async cargar(): Promise<void> {

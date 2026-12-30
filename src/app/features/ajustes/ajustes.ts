@@ -1,10 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { IonAlert } from '@ionic/angular/ion-alert';
 import { IonBackButton } from '@ionic/angular/ion-back-button';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
 import { IonContent } from '@ionic/angular/ion-content';
 import { IonHeader } from '@ionic/angular/ion-header';
+import { IonRouterLink } from '@ionic/angular/ion-router-link';
 import { IonSpinner } from '@ionic/angular/ion-spinner';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToggle } from '@ionic/angular/ion-toggle';
@@ -38,10 +40,12 @@ interface Pendiente {
     IonButtons,
     IonContent,
     IonHeader,
+    IonRouterLink,
     IonSpinner,
     IonTitle,
     IonToggle,
     IonToolbar,
+    RouterLink,
   ],
   host: {
     class: 'flex h-full flex-col',
@@ -59,6 +63,12 @@ interface Pendiente {
     </ion-header>
 
     <ion-content>
+      <div class="p-4">
+        <ion-button expand="block" fill="outline" routerLink="/perfil">
+          {{ textos.perfil }}
+        </ion-button>
+      </div>
+
       @if (notificaciones.disponible && avisos(); as actuales) {
         <section class="flex flex-col gap-3 p-4">
           <h2 class="text-lg font-bold">{{ textos.avisos }}</h2>

@@ -7,7 +7,7 @@ import { Esfuerzo, TipoEjercicio, TipoSerie } from '../core/serie';
 import { EjercicioSesion, SerieGuardada, SesionGuardada } from '../core/sesion';
 import { Progresion } from '../core/sugerencia';
 import { BaseDatos, Sentencia, ValorSql } from './base-datos';
-import { aProgresion, aRango, incrementoDe, insertar } from './filas';
+import { aProgresion, aRango, incrementoDe, insertar, sentenciaPeso } from './filas';
 
 export interface Equipo {
   id: string;
@@ -423,14 +423,6 @@ export class SqliteSesionesRepository extends SesionesRepository {
       })),
     };
   }
-}
-
-function sentenciaPeso(fecha: string, kg: number): Sentencia {
-  return {
-    sql: `INSERT INTO registro_diario (fecha, peso_kg) VALUES (?, ?)
-          ON CONFLICT(fecha) DO UPDATE SET peso_kg = excluded.peso_kg`,
-    valores: [fecha, kg],
-  };
 }
 
 function sentenciaEjercicio(sesionId: string, e: EjercicioSesion, orden: number): Sentencia {
