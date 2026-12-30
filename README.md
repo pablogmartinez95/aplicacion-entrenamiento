@@ -2,7 +2,7 @@
 
 > Aplicación móvil para registrar entrenamientos y alimentación, con la IA que cada usuario elija.
 
-**Estado:** en desarrollo (fase 1).
+**Estado:** [fase 1 (entrenamiento)](docs/fase-1.md) terminada el 29/12/2026 y probada en Android. Sigue la fase 2 (alimentación).
 **Nombre:** provisional, pendiente de comprobar su disponibilidad.
 **Repositorio:** privado.
 
@@ -19,6 +19,7 @@
 9. [Roadmap](#9-roadmap)
 10. [Riesgos y decisiones pendientes](#10-riesgos-y-decisiones-pendientes)
 11. [Fuentes](#11-fuentes)
+12. [Desarrollo](#12-desarrollo)
 
 ## 1. Qué es OpenFit
 
@@ -42,6 +43,8 @@ Una aplicación que organiza el perfil, el plan de entrenamiento, el plan de ali
 Solo para mayores de 18 años. Primero para uso personal y de personas cercanas; la publicación se decide después. Android primero, iOS más adelante.
 
 ## 2. Funcionalidades
+
+Describe el producto completo. Hoy está construido lo de la fase 1: perfil, entrenamiento, registro diario, progreso, avisos de descanso y entrenamiento, y copias de los datos. El resto llega según el [roadmap](#9-roadmap).
 
 ### 2.1 Perfil
 
@@ -75,8 +78,12 @@ Solo la fecha de nacimiento es obligatoria. El alta comprueba la edad y no conti
 - **Comparación** contra la última vez en esa misma rutina y contra el récord personal (mejor peso, volumen y 1RM estimado).
 - **Detalle por ejercicio**, con su historial a lo largo del tiempo, en total y por rutina.
 - **Catálogo de ejercicios** incluido (grupo muscular y equipamiento), con calistenia, más ejercicios propios. Sin imágenes.
+- **Planes con versiones:** editar un plan ya activado crea una versión nueva y no cambia el historial.
+- **Importar y compartir:** un plan se puede pedir a cualquier chat de IA por copiar/pegar; un plan o una rutina se comparten con un código, sin servidor.
 
 ### 2.3 Alimentación
+
+*Fase 2.*
 
 - **Día tipo con alternativas:** un día base con horarios y varias opciones por comida, equivalentes en calorías y macronutrientes.
 - **Recetas** para las comidas del plan.
@@ -86,7 +93,7 @@ Solo la fecha de nacimiento es obligatoria. El alta comprueba la edad y no conti
 
 ### 2.4 Progreso corporal
 
-Registro diario, rápido y opcional: peso, horas y calidad de sueño, energía, hambre, estrés y molestias. El peso se muestra con gráfico de tendencia.
+Registro diario, rápido y opcional: peso, horas y calidad de sueño, energía, hambre, estrés y molestias. El peso se muestra con gráfico de tendencia y promedio semanal, y el progreso incluye el historial de sesiones.
 
 ### 2.5 Avisos
 
@@ -94,9 +101,15 @@ Notificaciones locales, sin servidor:
 
 - fin del descanso entre series;
 - entrenamiento del día, a la hora que elija el usuario;
-- comidas del plan.
+- comidas del plan (fase 2).
 
-### 2.6 Idioma y unidades
+Vienen apagados y se activan en Ajustes.
+
+### 2.6 Copias de los datos
+
+Todos los datos se exportan a un archivo JSON, sin API keys. Importarlo reemplaza los actuales, previa confirmación y con una copia automática antes. El backup en Google Drive llega en la fase 4.
+
+### 2.7 Idioma y unidades
 
 Español, kilogramos y centímetros. Los textos se mantienen separados del código para poder traducir y agregar libras más adelante.
 
@@ -105,7 +118,7 @@ Español, kilogramos y centímetros. Los textos se mantienen separados del códi
 **Primer uso**
 
 1. Completar el perfil.
-2. Crear el plan: a mano, por copiar/pegar o con una API key.
+2. Crear el plan: a mano, por copiar/pegar o, desde la fase 3, con una API key.
 3. Revisar y editar la propuesta.
 4. Activar el plan.
 
@@ -116,13 +129,13 @@ Español, kilogramos y centímetros. Los textos se mantienen separados del códi
 3. El temporizador avisa el fin del descanso.
 4. Al terminar, un resumen muestra el progreso y los récords.
 
-**Día de alimentación**
+**Día de alimentación** (fase 2)
 
 1. La app muestra las comidas con sus horarios.
 2. El usuario elige una alternativa y la marca, ajustando lo que haga falta.
 3. Se actualizan los totales del día frente al objetivo.
 
-**Revisión con IA**
+**Revisión con IA** (fase 3)
 
 1. El usuario pide un ajuste del plan.
 2. La app arma un resumen del perfil, el plan activo y el progreso reciente.
@@ -130,6 +143,8 @@ Español, kilogramos y centímetros. Los textos se mantienen separados del códi
 4. El usuario los compara con el plan actual y los acepta o los rechaza.
 
 ## 4. Integración con IA
+
+Hoy funciona copiar y pegar para el plan de entrenamiento. La conexión por API key es de la fase 3.
 
 ### Formas de conexión
 
@@ -184,9 +199,9 @@ Cada parte del código tiene una sola responsabilidad.
 | `data` | SQLite, repositorios y migraciones |
 | `ai` | Proveedores, prompts y validación de respuestas |
 | `features` | Pantallas: perfil, entrenamiento, alimentación, progreso, ajustes |
-| `platform` | Notificaciones, Google Drive, anuncios y compras |
+| `platform` | Notificaciones, archivos, portapapeles y botón atrás; más adelante, Google Drive, anuncios y compras |
 
-**Ejemplo:** el usuario registra press banca, 82,5 kg × 8.
+**Ejemplo simplificado:** el usuario registra press banca, 82,5 kg × 8.
 
 | Capa | Qué hace en ese momento |
 |---|---|
@@ -228,16 +243,19 @@ Así, agregar un proveedor de IA no toca las pantallas, y las reglas de `core` s
 - Backup en el Google Drive del usuario, más exportar e importar un archivo.
 - Las API keys se guardan en el almacenamiento seguro del sistema y **quedan fuera** de backups, exportaciones y registros.
 
-### Plugins previstos
+### Plugins
 
-- [`@capacitor-community/sqlite`](https://github.com/capacitor-community/sqlite)
-- [`@capacitor-community/admob`](https://github.com/capacitor-community/admob)
-
-Ambos tenían versión para Capacitor 9 en diciembre de 2026. Las versiones exactas se fijan al crear el proyecto.
+| Plugin | Para qué |
+|---|---|
+| [`@capacitor-community/sqlite`](https://github.com/capacitor-community/sqlite) | Base de datos (en el navegador, con `jeep-sqlite`) |
+| `@capacitor/local-notifications` | Avisos |
+| `@capacitor/filesystem` y `@capacitor/share` | Exportar los datos |
+| `@capacitor/app` | Botón atrás y estado de la app |
+| [`@capacitor-community/admob`](https://github.com/capacitor-community/admob) | Publicidad (previsto para la fase 5, sin instalar) |
 
 ## 6. Modelo de datos
 
-Borrador inicial:
+Vista general. Las tablas de entrenamiento ya existen y se detallan en [docs/fase-1.md](docs/fase-1.md#4-base-de-datos); las de alimentación son un borrador para la fase 2.
 
 ```mermaid
 erDiagram
@@ -285,14 +303,14 @@ Se activa al publicar la app:
 
 ## 9. Roadmap
 
-| Fase | Contenido |
-|---|---|
-| **1. Entrenamiento** (primera versión utilizable) | Perfil, catálogo, plan manual, importar plan por copiar/pegar, registro, comparación, récords, detalle por ejercicio, registro diario, ciclo y sugerencia de carga, avisos de descanso y entrenamiento, exportar/importar archivo |
-| **2. Alimentación** | Base de alimentos, plan con alternativas, recetas, registro, totales diarios, avisos de comidas, plan por copiar/pegar. Debe admitir alimentos crudos o cocidos, preparaciones de las que se come una parte y cantidades desconocidas, mostrando los totales incompletos como tales |
-| **3. IA integrada** | API key de OpenAI y Gemini, ajustes según progreso, chat libre |
-| **4. Backup en Drive** | Copia y restauración en Google Drive |
-| **5. Publicación** | Banner, pago único, política de privacidad, declaraciones de Google Play, revisar si Gemini se mantiene |
-| **6. iOS** | Adaptación y publicación |
+| Fase | Contenido | Estado |
+|---|---|---|
+| **1. Entrenamiento** (primera versión utilizable) | Perfil, catálogo, plan manual, importar plan por copiar/pegar, registro, comparación, récords, detalle por ejercicio, registro diario, ciclo y sugerencia de carga, avisos de descanso y entrenamiento, exportar/importar archivo | Terminada |
+| **2. Alimentación** | Base de alimentos, plan con alternativas, recetas, registro, totales diarios, avisos de comidas, plan por copiar/pegar. Debe admitir alimentos crudos o cocidos, preparaciones de las que se come una parte y cantidades desconocidas, mostrando los totales incompletos como tales | Siguiente |
+| **3. IA integrada** | API key de OpenAI y Gemini, ajustes según progreso, chat libre | Pendiente |
+| **4. Backup en Drive** | Copia y restauración en Google Drive | Pendiente |
+| **5. Publicación** | Banner, pago único, política de privacidad, declaraciones de Google Play, revisar si Gemini se mantiene | Pendiente |
+| **6. iOS** | Adaptación y publicación | Pendiente |
 
 Exportar e importar un archivo entra en la fase 1 para que los datos reales tengan copia desde el principio.
 
@@ -311,6 +329,10 @@ El diseño detallado de la primera fase está en [docs/fase-1.md](docs/fase-1.md
   - prohíbe dar consejo médico y señala que la API es para desarrolladores con fines profesionales o de negocio, no para consumo.
 
   Por ahora Gemini se usa solo a nivel personal. Antes de publicar hay que revisar si OpenFit encaja en estos términos. La app debe advertir al usuario antes de usar una clave gratuita.
+
+### Entrenamiento
+
+- Más adelante: tener en cuenta la escala de pesos de cada gimnasio (discos de 1,25, 2,5, 5 kg, etc.) al sugerir cargas. Hoy, en barra se sugieren 2,5 kg y el aumento semanal usa los kg definidos en el plan. Con eso, permitir configurar los incrementos en Ajustes.
 
 ### Técnicos
 
@@ -338,3 +360,14 @@ Consultadas en diciembre de 2026; los términos y versiones pueden cambiar.
 - [Plugin de SQLite para Capacitor](https://github.com/capacitor-community/sqlite)
 - [Plugin de AdMob para Capacitor](https://github.com/capacitor-community/admob)
 - [Angular Native](https://github.com/coralogix/ng-native)
+
+## 12. Desarrollo
+
+Requiere Node.js 24 y, para Android, Android Studio. La app corre en Android 8 (API 26) o superior.
+
+| Comando | Qué hace |
+|---|---|
+| `npm install` | Instala las dependencias |
+| `npm start` | Abre la app en el navegador |
+| `npm test` | Corre las pruebas |
+| `npm run build:android` | Compila, sincroniza y abre Android Studio |
