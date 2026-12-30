@@ -32,6 +32,7 @@ import {
   SesionGuardada,
   sustituir,
 } from '../../core/sesion';
+import { kgSugeridos, objetivoDe, Sugerencia, sugerirCarga } from '../../core/sugerencia';
 import { EjerciciosRepository } from '../../data/ejercicios.repository';
 import { SesionesRepository } from '../../data/sesiones.repository';
 import { TEXTOS } from '../../textos';
@@ -54,6 +55,8 @@ type Ventana =
       /** `null` si es una serie nueva. */
       anterior: SerieGuardada | null;
       referencia: Serie | null;
+      /** Los kg que se proponen para una serie nueva. */
+      kgSugeridos: number | null;
     }
   /** Sin ejercicio, se agrega uno; con él, se sustituye. */
   | { tipo: 'selector'; reemplaza: EjercicioSesion | null }
@@ -133,6 +136,13 @@ type Ventana =
                     {{ textos.agregado }}
                   }
                 </p>
+                @if (sugerencias().get(e.id); as sugerencia) {
+                  @if (!e.omitido) {
+                    <p class="text-sm font-bold text-(--ion-color-primary)">
+                      {{ textoSugerencia(sugerencia) }}
+                    </p>
+                  }
+                }
               </div>
               @if (e.series.length === 0) {
                 <ion-button
@@ -219,6 +229,7 @@ type Ventana =
                   [objetivo]="abierta.ejercicio.previsto ? prevision(abierta.ejercicio) : null"
                   [escalaPrevista]="abierta.ejercicio.previsto?.esfuerzo?.escala ?? 'rir'"
                   [referencia]="abierta.referencia && texto(abierta.ejercicio, abierta.referencia)"
+                  [kgSugeridos]="abierta.kgSugeridos"
                   [errorGuardar]="error()"
                   (aceptado)="guardarSerie($event)"
                   (eliminar)="eliminarSerie()"
@@ -306,18 +317,50 @@ export class PantallaSesion {
     const sesion = this.sesion();
     return sesion ? resumirSesion(sesion) : null;
   });
-  /** Por ejercicio de la sesión, sus series junto a las de la última vez. */
-  protected readonly filas = computed(() => {
+  /** La última vez de cada ejercicio de la sesión. */
+  private readonly referencias = computed(() => {
     const sesion = this.sesion();
     return new Map(
-      (sesion?.ejercicios ?? []).map((e) => {
-        const referencia = buscarReferencia(this.anteriores(), e, {
+      (sesion?.ejercicios ?? []).map((e) => [
+        e.id,
+        buscarReferencia(this.anteriores(), e, {
           rutinaId: sesion!.rutinaId,
           esSustituto: e.sustituyeA !== null,
-        });
-        return [e.id, emparejarReferencia(e.series, referencia)];
-      }),
+        }),
+      ]),
     );
+  });
+  /** Por ejercicio de la sesión, sus series junto a las de la última vez. */
+  protected readonly filas = computed(() => {
+    const referencias = this.referencias();
+    return new Map(
+      (this.sesion()?.ejercicios ?? []).map((e) => [
+        e.id,
+        emparejarReferencia(e.series, referencias.get(e.id)?.series ?? []),
+      ]),
+    );
+  });
+  /** Solo los ejercicios previstos en los que se puede subir la carga. */
+  protected readonly sugerencias = computed(() => {
+    const sesion = this.sesion();
+    const sugerencias = new Map<string, Sugerencia>();
+    for (const e of sesion?.ejercicios ?? []) {
+      const { previsto } = e;
+      const sugerencia =
+        previsto &&
+        sugerirCarga({
+          tipoEjercicio: e.tipoEjercicio,
+          progresion: previsto.progresion ?? { tipo: 'ninguna' },
+          objetivo: objetivoDe(previsto),
+          referencia: this.referencias().get(e.id) ?? null,
+          fecha: sesion!.fecha,
+          enDescarga: sesion!.descarga,
+        });
+      if (sugerencia) {
+        sugerencias.set(e.id, sugerencia);
+      }
+    }
+    return sugerencias;
   });
   protected readonly mensajeTerminar = computed(() => {
     const resumen = this.resumen();
@@ -432,6 +475,12 @@ export class PantallaSesion {
     return resumenSerie(ejercicio.tipoEjercicio, serie);
   }
 
+  protected textoSugerencia({ incrementoKg }: Sugerencia): string {
+    return incrementoKg === null
+      ? this.textos.puedesSubir
+      : this.textos.sube(incrementoKg.toLocaleString('es'));
+  }
+
   protected verHistorial(ejercicioId: string): void {
     void this.navegacion.navigateForward(['/ejercicio', ejercicioId]);
   }
@@ -443,6 +492,11 @@ export class PantallaSesion {
       inicial.medida = 'tiempo';
     }
     this.error.set(null);
+    // La primera fila sin anotar, si queda alguna, es la que toca.
+    const referencia =
+      this.filas()
+        .get(ejercicio.id)
+        ?.find((f) => !f.serie)?.anterior ?? null;
     this.ventana.set({
       tipo: 'serie',
       ejercicio,
@@ -450,11 +504,12 @@ export class PantallaSesion {
       serieId: crypto.randomUUID(),
       inicial,
       anterior: null,
-      // La primera fila sin anotar, si queda alguna, es la que toca.
-      referencia:
-        this.filas()
-          .get(ejercicio.id)
-          ?.find((f) => !f.serie)?.anterior ?? null,
+      referencia,
+      kgSugeridos: kgSugeridos(
+        ejercicio.tipoEjercicio,
+        this.sugerencias().get(ejercicio.id) ?? null,
+        referencia,
+      ),
     });
   }
 
@@ -470,6 +525,7 @@ export class PantallaSesion {
         this.filas()
           .get(ejercicio.id)
           ?.find((f) => f.serie?.id === serie.id)?.anterior ?? null,
+      kgSugeridos: null,
     });
   }
 
