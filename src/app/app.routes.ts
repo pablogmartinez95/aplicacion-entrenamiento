@@ -1,11 +1,14 @@
 import { Routes } from '@angular/router';
+import { exigePerfil, soloSinPerfil } from './features/perfil/guardas';
+import type { PantallaPerfil } from './features/perfil/perfil';
 import type { EditorPlan } from './features/plan/editor-plan';
 
 const editorPlan = () => import('./features/plan/editor-plan').then((m) => m.EditorPlan);
 /** Con cambios sin guardar, el editor pregunta antes de salir. */
 const salirDelEditor = [(editor: EditorPlan) => editor.puedeSalir()];
 
-export const routes: Routes = [
+/** Todas piden el perfil; sin una ruta padre, para no alterar la navegación de Ionic. */
+const pantallas: Routes = [
   {
     path: 'tabs',
     loadComponent: () => import('./features/tabs/tabs').then((m) => m.Tabs),
@@ -40,6 +43,11 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/ejercicios/detalle-ejercicio').then((m) => m.DetalleEjercicio),
   },
+  {
+    path: 'perfil',
+    loadComponent: () => import('./features/perfil/perfil').then((m) => m.PantallaPerfil),
+    canDeactivate: [(perfil: PantallaPerfil) => perfil.puedeSalir()],
+  },
   { path: 'plan/nuevo', loadComponent: editorPlan, canDeactivate: salirDelEditor },
   {
     path: 'plan/importar',
@@ -50,5 +58,14 @@ export const routes: Routes = [
     path: 'plan/:id',
     loadComponent: () => import('./features/plan/detalle-plan').then((m) => m.DetallePlan),
   },
+];
+
+export const routes: Routes = [
+  {
+    path: 'alta',
+    loadComponent: () => import('./features/perfil/alta').then((m) => m.Alta),
+    canActivate: [soloSinPerfil],
+  },
+  ...pantallas.map((ruta) => ({ ...ruta, canActivate: [exigePerfil] })),
   { path: '**', redirectTo: '/tabs/hoy' },
 ];

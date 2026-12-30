@@ -49,14 +49,14 @@ Al comenzar, la app pide:
 
 | Grupo | Datos |
 |---|---|
-| Personales | Nombre, apellido, edad |
+| Personales | Nombre, apellido, fecha de nacimiento |
 | Físicos | Peso, altura |
 | Entrenamiento | Nivel de estado físico, experiencia, días y tiempo disponibles, equipamiento, otras actividades físicas |
 | Objetivo | Ganar masa muscular, definir u otro |
 | Alimentación | Alimentos que le gustan y que no |
 | Salud (opcionales) | Alergias, lesiones y condiciones médicas |
 
-El alta comprueba la edad y no continúa si es menor de 18 años. El perfil se puede editar en cualquier momento.
+Solo la fecha de nacimiento es obligatoria. El alta comprueba la edad y no continúa si es menor de 18 años. El perfil se puede editar en cualquier momento. Los datos de alimentación y las alergias se piden a partir de la fase 2.
 
 ### 2.2 Entrenamiento
 

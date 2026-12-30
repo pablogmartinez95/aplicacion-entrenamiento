@@ -1,5 +1,6 @@
 import { Ejercicio, filtrarEjercicios, GRUPOS_MUSCULARES } from '../core/ejercicio';
 import { DIAS } from '../core/fecha';
+import { edadEn, Perfil } from '../core/perfil';
 import { SEMANAS_MAXIMAS, SERIES_MAXIMAS } from '../core/plan';
 import {
   FORMATO_PLAN,
@@ -8,25 +9,61 @@ import {
   VERSION_FORMATO,
 } from './plan-importado';
 
-/** Lo que el usuario cuenta de sí para pedir el plan. No se guarda. */
+/** Lo que se cuenta del usuario para pedir el plan, sin su nombre. Cambiarlo no toca el perfil. */
 export interface DatosPrompt {
+  edad: string;
+  /** Altura, peso, lesiones y condiciones son datos de salud. */
+  altura: string;
+  peso: string;
   objetivo: string;
+  nivel: string;
+  experiencia: string;
   dias: string;
   minutos: string;
-  experiencia: string;
   equipamiento: string;
-  /** Lesiones o molestias: son datos de salud. */
+  actividades: string;
   lesiones: string;
+  condiciones: string;
 }
 
 const ETIQUETAS: Record<keyof DatosPrompt, string> = {
+  edad: 'Edad',
+  altura: 'Altura (cm)',
+  peso: 'Peso corporal (kg)',
   objetivo: 'Objetivo',
+  nivel: 'Nivel de estado físico',
+  experiencia: 'Experiencia',
   dias: 'Días por semana',
   minutos: 'Minutos por sesión',
-  experiencia: 'Experiencia',
   equipamiento: 'Equipamiento',
+  actividades: 'Otras actividades físicas',
   lesiones: 'Lesiones, molestias u otras notas',
+  condiciones: 'Condiciones médicas',
 };
+
+/** Deja en blanco lo que no está en el perfil. El nombre y el apellido no se envían. */
+export function datosDePerfil(
+  perfil: Perfil | null,
+  pesoKg: number | null,
+  hoy: string,
+): DatosPrompt {
+  const numero = (n: number | null | undefined) =>
+    n?.toLocaleString('es', { useGrouping: false }) ?? '';
+  return {
+    edad: perfil ? String(edadEn(perfil.fechaNacimiento, hoy)) : '',
+    altura: numero(perfil?.alturaCm),
+    peso: numero(pesoKg),
+    objetivo: perfil?.objetivo ?? '',
+    nivel: perfil?.nivel ?? '',
+    experiencia: perfil?.experiencia ?? '',
+    dias: numero(perfil?.dias),
+    minutos: numero(perfil?.minutos),
+    equipamiento: perfil?.equipamiento ?? '',
+    actividades: perfil?.actividades ?? '',
+    lesiones: perfil?.lesiones ?? '',
+    condiciones: perfil?.condiciones ?? '',
+  };
+}
 
 const EJEMPLO = {
   formato: FORMATO_PLAN,

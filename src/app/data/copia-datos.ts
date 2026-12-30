@@ -12,6 +12,7 @@ export const ESQUEMA = MIGRACIONES[MIGRACIONES.length - 1].toVersion;
  */
 export const TABLAS = [
   { nombre: 'ajuste', desde: 1 },
+  { nombre: 'perfil', desde: 7 },
   { nombre: 'ejercicio', desde: 2 },
   { nombre: 'equipo', desde: 4 },
   { nombre: 'plan', desde: 3 },

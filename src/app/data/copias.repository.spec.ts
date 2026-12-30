@@ -1,47 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-// @ts-expect-error: sql.js no trae tipos. La variante asm no necesita cargar un .wasm.
-import initSqlJs from 'sql.js/dist/sql-asm.js';
-import { BaseDatos, Sentencia, ValorSql } from './base-datos';
+import { BaseDatos } from './base-datos';
+import { crearBaseDatos } from './base-de-prueba';
 import { Copia, ESQUEMA, TABLAS } from './copia-datos';
 import { CopiasRepository, SqliteCopiasRepository } from './copias.repository';
 import { EjerciciosRepository } from './ejercicios.repository';
-import { MIGRACIONES } from './migraciones';
-
-/** SQLite de verdad en memoria, con el esquema de la app y las claves foráneas activas. */
-async function crearBaseDatos() {
-  const SQL = await initSqlJs();
-  const db = new SQL.Database();
-  db.run('PRAGMA foreign_keys = ON');
-  for (const { statements } of MIGRACIONES) {
-    statements.forEach((sql) => db.run(sql));
-  }
-
-  const consultar = <T>(sql: string, valores: ValorSql[] = []): T[] => {
-    const sentencia = db.prepare(sql, valores);
-    const filas: T[] = [];
-    while (sentencia.step()) {
-      filas.push(sentencia.getAsObject());
-    }
-    sentencia.free();
-    return filas;
-  };
-  const baseDatos: BaseDatos = {
-    abrir: async () => undefined,
-    consultar: async <T>(sql: string, valores?: ValorSql[]) => consultar<T>(sql, valores),
-    ejecutar: async (sql, valores) => void db.run(sql, valores),
-    ejecutarLote: async (sentencias: Sentencia[]) => {
-      db.run('BEGIN');
-      try {
-        sentencias.forEach(({ sql, valores }) => db.run(sql, valores));
-        db.run('COMMIT');
-      } catch (error) {
-        db.run('ROLLBACK');
-        throw error;
-      }
-    },
-  };
-  return { baseDatos, consultar, ejecutar: (sql: string) => void db.run(sql) };
-}
 
 async function crear() {
   const base = await crearBaseDatos();
@@ -61,6 +23,7 @@ async function crear() {
 function cargarDatos(ejecutar: (sql: string) => void): void {
   [
     `INSERT INTO ajuste VALUES ('version_catalogo', '1')`,
+    `INSERT INTO perfil (id, fecha_nacimiento, nombre) VALUES (1, '1990-05-10', 'Ana')`,
     `INSERT INTO ejercicio (id, nombre, tipo, grupo) VALUES ('press', 'Press', 'barra', 'pecho')`,
     `INSERT INTO equipo VALUES ('q', 'Banco 2', 'banco 2')`,
     `INSERT INTO plan VALUES ('p', 'Plan', 1, '2026-12-01', 0)`,
@@ -135,6 +98,18 @@ describe('SqliteCopiasRepository', () => {
 
     expect(destino.consultar('SELECT descanso_seg FROM serie')).toEqual([{ descanso_seg: null }]);
     expect(destino.consultar('SELECT nota FROM sesion')).toEqual([{ nota: '' }]);
+  });
+
+  it('acepta una copia sin perfil, de antes de que existiera', async () => {
+    const copia = JSON.parse(await exportarConDatos()) as { esquema: number; tablas: object };
+    copia.esquema = 6;
+    delete (copia.tablas as Record<string, unknown>)['perfil'];
+    const destino = await crear();
+    cargarDatos(destino.ejecutar);
+
+    await destino.repositorio.reemplazar(await copiaDe(destino.repositorio, JSON.stringify(copia)));
+
+    expect(destino.consultar('SELECT * FROM perfil')).toEqual([]);
   });
 
   it('rechaza lo que no puede importar entero', async () => {
