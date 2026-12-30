@@ -1,6 +1,13 @@
-import { serie } from './datos-de-prueba';
+import { planificado, serie } from './datos-de-prueba';
 import { Serie } from './serie';
-import { DatosSugerencia, elegirProgresion, rirDe, sugerirCarga } from './sugerencia';
+import {
+  DatosSugerencia,
+  elegirProgresion,
+  kgSugeridos,
+  objetivoDe,
+  rirDe,
+  sugerirCarga,
+} from './sugerencia';
 
 const series = (repeticiones: number, ...rir: number[]) =>
   rir.map((r) => serie({ repeticiones, esfuerzo: { rir: r } }));
@@ -117,5 +124,46 @@ describe('rirDe', () => {
   it('convierte el RPE y el "más de 2"', () => {
     expect(rirDe({ rpe: 8 })).toBe(2);
     expect(rirDe({ rir: 'mas-de-2' })).toBe(3);
+  });
+});
+
+describe('objetivoDe', () => {
+  it('toma las series, las repeticiones y el RIR de lo planificado', () => {
+    const previsto = planificado({
+      series: 4,
+      repeticiones: [6, 10],
+      esfuerzo: { escala: 'rir', rango: [1, 2] },
+    });
+
+    expect(objetivoDe(previsto)).toEqual({ series: 4, repeticiones: [6, 10], rir: [1, 2] });
+  });
+
+  it('pasa el RPE a RIR', () => {
+    const previsto = planificado({ esfuerzo: { escala: 'rpe', rango: [7, 9] } });
+
+    expect(objetivoDe(previsto).rir).toEqual([1, 3]);
+    expect(objetivoDe(planificado({ esfuerzo: null })).rir).toBeNull();
+  });
+});
+
+describe('kgSugeridos', () => {
+  const sugerencia = { incrementoKg: 2.5 };
+
+  it('suma el aumento a la serie de la última vez', () => {
+    expect(kgSugeridos('barra', sugerencia, serie({ kg: 60 }))).toBe(62.5);
+    expect(kgSugeridos('barra', { incrementoKg: 0.1 }, serie({ kg: 0.2 }))).toBe(0.3);
+  });
+
+  it('en peso corporal suma lastre o quita asistencia', () => {
+    expect(kgSugeridos('corporal', sugerencia, serie({ kg: null }))).toBe(2.5);
+    expect(kgSugeridos('corporal', sugerencia, serie({ kg: -20 }))).toBe(-17.5);
+  });
+
+  it('no propone sin cantidad, sin referencia ni sobre calentamientos o dropsets', () => {
+    expect(kgSugeridos('polea', { incrementoKg: null }, serie({ kg: 30 }))).toBeNull();
+    expect(kgSugeridos('barra', null, serie({ kg: 60 }))).toBeNull();
+    expect(kgSugeridos('barra', sugerencia, null)).toBeNull();
+    expect(kgSugeridos('barra', sugerencia, serie({ tipo: 'calentamiento' }))).toBeNull();
+    expect(kgSugeridos('barra', sugerencia, serie({ tipo: 'dropset' }))).toBeNull();
   });
 });

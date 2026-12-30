@@ -12,7 +12,7 @@ import { IonSelectOption } from '@ionic/angular/ion-select-option';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToggle } from '@ionic/angular/ion-toggle';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
-import { leerKg } from '../../core/carga';
+import { leerKg, mostrarCarga } from '../../core/carga';
 import { EscalaEsfuerzo } from '../../core/plan';
 import { Esfuerzo, Serie, TipoEjercicio, TipoSerie } from '../../core/serie';
 import { ErrorSerie, Medida, SerieInicial, validarSerie } from '../../core/sesion';
@@ -24,6 +24,14 @@ type Carga = 'corporal' | 'lastre' | 'asistencia';
 
 const RIR = [0, 1, 2, 'mas-de-2'] as const;
 const RPE = [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
+
+function cargaDe(kg: number | null): Carga {
+  return !kg ? 'corporal' : kg > 0 ? 'lastre' : 'asistencia';
+}
+
+function aCampoKg(kg: number): string {
+  return String(kg).replace('.', ',');
+}
 
 /** Una serie nueva, o la corrección de una anotada. */
 @Component({
@@ -65,6 +73,16 @@ const RPE = [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
         }
         @if (referencia(); as anterior) {
           <p class="text-sm opacity-70">{{ textos.anterior(anterior) }}</p>
+        }
+        @if (kgSugeridos() !== null) {
+          <ion-button
+            class="ion-no-margin mt-2"
+            size="small"
+            fill="outline"
+            (click)="usarSugeridos()"
+          >
+            {{ textos.usar(textoSugeridos()) }}
+          </ion-button>
         }
       </div>
       @if (error() ?? errorGuardar(); as mensaje) {
@@ -240,6 +258,8 @@ export class FormularioSerie implements OnInit {
   readonly objetivo = input<string | null>(null);
   /** La serie que ocupaba este lugar la última vez. */
   readonly referencia = input<string | null>(null);
+  /** En peso corporal son lastre o, en negativo, asistencia. */
+  readonly kgSugeridos = input<number | null>(null);
   /** Escala de esfuerzo que pide el plan. */
   readonly escalaPrevista = input<EscalaEsfuerzo>('rir');
   readonly errorGuardar = input<string | null>(null);
@@ -282,9 +302,9 @@ export class FormularioSerie implements OnInit {
     this.tipo.set(serie.tipo);
     this.medida.set(medida);
     this.porLado.set(serie.porLado);
-    this.carga.set(!corporal || !serie.kg ? 'corporal' : serie.kg > 0 ? 'lastre' : 'asistencia');
+    this.carga.set(corporal ? cargaDe(serie.kg) : 'corporal');
     this.campos.set({
-      kg: kg === null || (corporal && kg === 0) ? '' : String(kg).replace('.', ','),
+      kg: kg === null || (corporal && kg === 0) ? '' : aCampoKg(kg),
       repeticiones: aCampo(serie.repeticiones ?? NaN),
       duracion: aCampo(duracionSeg === null ? NaN : duracionSeg / (this.cardio() ? 60 : 1)),
       distancia: aCampo(distanciaM ? distanciaM / 1000 : NaN),
@@ -292,6 +312,19 @@ export class FormularioSerie implements OnInit {
     });
     this.escala.set(esfuerzo ? ('rpe' in esfuerzo ? 'rpe' : 'rir') : this.escalaPrevista());
     this.valor.set(esfuerzo ? ('rpe' in esfuerzo ? esfuerzo.rpe : esfuerzo.rir) : null);
+  }
+
+  protected textoSugeridos(): string {
+    return mostrarCarga(this.tipoEjercicio(), this.kgSugeridos());
+  }
+
+  protected usarSugeridos(): void {
+    const kg = this.kgSugeridos()!;
+    const corporal = this.tipoEjercicio() === 'corporal';
+    if (corporal) {
+      this.carga.set(cargaDe(kg));
+    }
+    this.escribir('kg', corporal && kg === 0 ? '' : aCampoKg(Math.abs(kg)));
   }
 
   protected pideKg(): boolean {

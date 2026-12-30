@@ -1,4 +1,10 @@
-import { buscarReferencia, emparejarReferencia, sonComparables, ultimoEquipo } from './comparacion';
+import {
+  buscarReferencia,
+  emparejarReferencia,
+  Referencia,
+  sonComparables,
+  ultimoEquipo,
+} from './comparacion';
 import { ejercicio, serie, sesion } from './datos-de-prueba';
 
 const press = ejercicio();
@@ -19,10 +25,14 @@ describe('buscarReferencia', () => {
     sesion('2026-12-08', conKg(55)),
     { ...sesion('2026-12-10', conKg(70)), rutinaId: 'torso-b' },
   ];
-  const kgDe = (series: { kg: number | null }[]) => series.map((s) => s.kg);
+  const kgDe = (referencia: Referencia | null) => referencia?.series.map((s) => s.kg);
 
   it('toma la última sesión de la misma rutina', () => {
     expect(kgDe(buscarReferencia(anteriores, press, { rutinaId: 'torso-a' }))).toEqual([55]);
+  });
+
+  it('da la fecha de esa sesión', () => {
+    expect(buscarReferencia(anteriores, press, { rutinaId: 'torso-a' })?.fecha).toBe('2026-12-08');
   });
 
   it('para un sustituto usa todo su historial', () => {
@@ -41,8 +51,8 @@ describe('buscarReferencia', () => {
     expect(kgDe(buscarReferencia(conCalentamiento, press, { rutinaId: 'torso-a' }))).toEqual([55]);
   });
 
-  it('queda vacía sin antecedentes', () => {
-    expect(buscarReferencia([], press, { rutinaId: 'torso-a' })).toEqual([]);
+  it('no hay referencia sin antecedentes', () => {
+    expect(buscarReferencia([], press, { rutinaId: 'torso-a' })).toBeNull();
   });
 });
 

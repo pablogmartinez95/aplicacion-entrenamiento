@@ -1,4 +1,6 @@
 import { numeroDeSemana } from './ciclo';
+import { Referencia } from './comparacion';
+import type { EjercicioPlanificado } from './plan';
 import { esEfectiva, Esfuerzo, Serie, TipoEjercicio } from './serie';
 
 export const INCREMENTO_BARRA_KG = 2.5;
@@ -25,7 +27,7 @@ export interface DatosSugerencia {
   progresion: Progresion;
   objetivo: Objetivo;
   /** La última vez que se hizo el ejercicio; ver `buscarReferencia`. */
-  referencia: { fecha: string; series: Serie[] } | null;
+  referencia: Referencia | null;
   /** Fecha de la sesión para la que se sugiere. */
   fecha: string;
   enDescarga: boolean;
@@ -72,6 +74,37 @@ export function sugerirCarga(datos: DatosSugerencia): Sugerencia | null {
   return objetivoCumplido(series, datos.objetivo, progresion.tipo === 'repeticiones-rir')
     ? { incrementoKg: tipoEjercicio === 'barra' ? INCREMENTO_BARRA_KG : null }
     : null;
+}
+
+/** El objetivo de lo planificado; el RPE pasa a RIR, con el rango invertido. */
+export function objetivoDe({ series, repeticiones, esfuerzo }: EjercicioPlanificado): Objetivo {
+  const rir: [number, number] | null =
+    esfuerzo?.escala === 'rpe'
+      ? [10 - esfuerzo.rango[1], 10 - esfuerzo.rango[0]]
+      : (esfuerzo?.rango ?? null);
+  return { series, repeticiones, rir };
+}
+
+/**
+ * Los kg a anotar al aceptar la sugerencia, a partir de la serie de la última vez que ocupaba
+ * el mismo lugar; `null` si no hay qué proponer. En peso corporal son el lastre o, en negativo,
+ * la asistencia, así que sumar siempre hace más pesada la serie.
+ */
+export function kgSugeridos(
+  tipoEjercicio: TipoEjercicio,
+  sugerencia: Sugerencia | null,
+  referencia: Serie | null,
+): number | null {
+  const incremento = sugerencia?.incrementoKg ?? null;
+  if (incremento === null || referencia === null || !esEfectiva(referencia)) {
+    return null;
+  }
+  const kg = tipoEjercicio === 'corporal' ? (referencia.kg ?? 0) : referencia.kg;
+  if (referencia.tipo === 'dropset' || kg === null) {
+    return null;
+  }
+  // Evita restos como 7,300000000000001.
+  return Math.round((kg + incremento) * 100) / 100;
 }
 
 function objetivoCumplido(series: Serie[], objetivo: Objetivo, exigeRir: boolean): boolean {

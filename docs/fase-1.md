@@ -127,6 +127,7 @@ No todos entrenan igual, así que la app solo sugiere subir la carga según la p
 - Un ejercicio solo se puede sustituir, omitir o quitar mientras no tenga series. Solo se quitan los agregados.
 - Calentamientos y dropsets no cuentan como series hechas. Las que exceden lo previsto se cuentan aparte.
 - La referencia se muestra serie por serie, en el mismo orden; los calentamientos no ocupan lugar.
+- La [sugerencia de carga](#progresión) se ve bajo el ejercicio. Al anotar una serie nueva, un botón pone los kg de la serie de la última vez más el aumento; se puede escribir otra cantidad o no tocarlo.
 - Al pie se ve el tiempo total de la sesión, que no se pausa.
 - Al anotar una serie nueva, en su lugar empieza el descanso: cuenta hacia atrás desde el mínimo previsto y vibra al cumplirse; sin descanso previsto, cuenta hacia arriba. Con la app en segundo plano avisa una [notificación](#avisos), si está activada.
 - El descanso se guarda en la serie al cumplirse o al cerrarlo, sin pasar del objetivo. No se guarda si se anota otra serie o se termina la sesión sin cerrarlo.

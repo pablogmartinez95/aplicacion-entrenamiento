@@ -17,15 +17,20 @@ export function seriesComparables(sesion: Sesion, contexto: Contexto): Serie[] {
     .flatMap((ejercicio) => ejercicio.series.filter(esEfectiva));
 }
 
+export interface Referencia {
+  fecha: string;
+  series: Serie[];
+}
+
 /**
- * Series de la última vez: en la misma rutina o, si el ejercicio es un sustituto,
- * en cualquier sesión. Devuelve `[]` si no hay antecedentes.
+ * Las series de la última vez y su fecha: en la misma rutina o, si el ejercicio es un
+ * sustituto, en cualquier sesión. `null` si no hay antecedentes.
  */
 export function buscarReferencia(
   anteriores: Sesion[],
   contexto: Contexto,
   { rutinaId, esSustituto = false }: { rutinaId: string | null; esSustituto?: boolean },
-): Serie[] {
+): Referencia | null {
   const recientes = anteriores
     .filter((sesion) => esSustituto || sesion.rutinaId === rutinaId)
     .sort((a, b) => b.fecha.localeCompare(a.fecha));
@@ -33,10 +38,10 @@ export function buscarReferencia(
   for (const sesion of recientes) {
     const series = seriesComparables(sesion, contexto);
     if (series.length > 0) {
-      return series;
+      return { fecha: sesion.fecha, series };
     }
   }
-  return [];
+  return null;
 }
 
 /**
