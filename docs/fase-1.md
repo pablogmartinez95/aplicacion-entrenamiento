@@ -15,7 +15,7 @@ La app empieza de cero: no importa historiales anteriores.
 | Plan | Ver, crear, editar, importar, activar y consultar versiones |
 | Ejercicios | Catálogo, ejercicios propios y detalle con historial total y por rutina |
 | Progreso | Peso corporal con promedio semanal e historial de sesiones |
-| Ajustes | Perfil, avisos, incrementos, exportar e importar |
+| Ajustes | Perfil, avisos, exportar e importar |
 
 El catálogo incluye ejercicios de calistenia (dominadas, fondos, flexiones, etc.). Se registran como cualquier otro: con peso corporal, lastre o asistencia, por repeticiones o por tiempo.
 
@@ -279,4 +279,4 @@ Al crear el repositorio git hay que excluir la carpeta `privado/` en `.gitignore
 
 ## 9. Pendientes
 
-- Más adelante: tener en cuenta la escala de pesos de cada gimnasio (discos de 1,25, 2,5, 5 kg, etc.) al sugerir cargas.
+- Más adelante: tener en cuenta la escala de pesos de cada gimnasio (discos de 1,25, 2,5, 5 kg, etc.) al sugerir cargas, y permitir configurar los incrementos en Ajustes.
